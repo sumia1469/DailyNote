@@ -120,6 +120,9 @@ function userRow(user){
   menu.replaceChildren(edit);
   if(me.role==='admin'){
    const reset=button('비밀번호 초기화',()=>{UIShell.dropdown.close();const form=$('password-reset-form');form.reset();form.elements.id.value=user.id;$('password-reset-account').textContent='대상 사용자: '+user.username;$('password-reset-error').textContent='';$('password-dialog').showModal();});reset.dataset.icon='password';menu.appendChild(reset);
+   if(user.active && user.approval==='approved'){
+    const link=button('비밀번호 재설정 링크',()=>{UIShell.dropdown.close();openResetLinkDialog(user);});link.dataset.icon='password';menu.appendChild(link);
+   }
   }
   UIShell.dropdown.open(menu,more);
  });
@@ -185,6 +188,37 @@ async function submitDialog(form,dialog,errorId,action){
  try{await busy(action);dialog.close();}catch(error){$(errorId).textContent=error.message;}
  finally{submit.disabled=false;closers.forEach((b,i)=>b.disabled=states[i]);dialog.removeEventListener('cancel',preventCancel);form.querySelector('.dialog-progress').hidden=true;}
 }
+const resetLinkDialog=$('reset-link-dialog'),resetLinkForm=$('reset-link-form'),resetLinkResult=$('reset-link-result');
+const resetLinkURL=$('reset-link-url'),resetLinkStatus=$('reset-link-status'),resetLinkSubmit=resetLinkForm.querySelector('[type=submit]');
+let resetLinkUserId=null;
+function openResetLinkDialog(user){
+ resetLinkUserId=user.id;
+ $('reset-link-account').textContent='대상 사용자: '+user.username;
+ resetLinkDialog.showModal();
+}
+resetLinkDialog.addEventListener('close',()=>{
+ resetLinkUserId=null;resetLinkURL.value='';resetLinkStatus.textContent='';resetLinkResult.hidden=true;resetLinkSubmit.hidden=false;
+});
+resetLinkForm.addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(resetLinkSubmit.disabled||resetLinkSubmit.hidden||!resetLinkUserId)return;
+ const closers=[...resetLinkDialog.querySelectorAll('[data-close-dialog]')];
+ const preventCancel=e=>e.preventDefault();
+ resetLinkDialog.addEventListener('cancel',preventCancel);
+ resetLinkSubmit.disabled=true;closers.forEach(b=>b.disabled=true);resetLinkStatus.textContent='발급 중…';
+ try {
+  const {token}=await api('/api/admin/users/'+resetLinkUserId+'/password-reset-link','POST',{});
+  const link=new URL('/reset-password.html',location.origin);
+  link.hash=new URLSearchParams({token}).toString();
+  resetLinkURL.value=link.href;resetLinkResult.hidden=false;resetLinkSubmit.hidden=true;resetLinkStatus.textContent='';
+  $('reset-link-copy').focus();
+ } catch(error){resetLinkStatus.textContent=error.message;}
+ finally {resetLinkSubmit.disabled=false;closers.forEach(b=>b.disabled=false);resetLinkDialog.removeEventListener('cancel',preventCancel);}
+});
+$('reset-link-copy').addEventListener('click',async()=>{
+ try {await navigator.clipboard.writeText(resetLinkURL.value);if(resetLinkDialog.open)resetLinkStatus.textContent='링크를 복사했습니다.';}
+ catch {if(resetLinkDialog.open){resetLinkURL.select();resetLinkStatus.textContent='선택한 링크를 직접 복사해 주세요.';}}
+});
 $('password-reset-form').addEventListener('submit',e=>{e.preventDefault();const form=e.target,f=form.elements;submitDialog(form,$('password-dialog'),'password-reset-error',async()=>{if(f.password.value!==f.passwordConfirmation.value)throw new Error('비밀번호 확인이 일치하지 않습니다.');await api('/api/admin/users/'+f.id.value+'/reset-password','POST',{password:f.password.value,passwordConfirmation:f.passwordConfirmation.value});form.reset();status('임시 비밀번호를 설정했습니다. 사용자에게 전달해 주세요. 로그인 후 본인 비밀번호로 변경해야 합니다.');});});
 $('notification-form').addEventListener('submit',e=>{e.preventDefault();submitDialog(e.target,$('notification-dialog'),'notification-form-error',async()=>{const f=e.target.elements;await api('/api/admin/notifications'+(f.id.value?'/'+f.id.value:''),f.id.value?'PUT':'POST',{userId:f.userId.value==='all'?'all':Number(f.userId.value),title:f.title.value,message:f.message.value});e.target.reset();f.id.value='';await refresh();status('공지를 저장했습니다.');});});
 $('user-form').addEventListener('submit',e=>{e.preventDefault();const form=e.target,f=form.elements;submitDialog(form,$('user-dialog'),'user-form-error',async()=>{if(!f.id.value&&!f.password.value)throw new Error('새 사용자 비밀번호를 입력하세요.');await api('/api/admin/users'+(f.id.value?'/'+f.id.value:''),f.id.value?'PUT':'POST',{username:f.username.value,password:f.password.value,active:f.active.value==='true'});form.reset();f.id.value='';await refresh();status('사용자를 저장했습니다.');});});

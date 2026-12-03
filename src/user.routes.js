@@ -31,6 +31,7 @@ async function updateUser(req, res, auth, id) {
     updates.salt = salt;
   }
   if (Object.keys(updates).length === 0) return sendJson(res, 400, {message: 'Nothing to update'});
+  Object.assign(updates,{resetLinkDigest:null,resetLinkExpiresAt:null});
   const updated = await ds.update('users', id, updates);
   if (!updated) return sendJson(res, 404, {message: 'User not found'});
   sendJson(res, 200, {id: updated.id, username: updated.username});

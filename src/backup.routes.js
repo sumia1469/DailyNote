@@ -55,7 +55,7 @@ function normalize(kind,input){
 fail('지원하지 않는 자료 종류입니다.');
 }
 function visible(auth,scope,record){return ['all','management','boards'].includes(scope)||record.userId===auth.userId||(scope==='notifications'&&record.shared);}
-function exported(kind,record){const value={...record};delete value.backupOrigin;if(kind==='files'){value.chunkCount=Math.max(1,Math.ceil(record.sizeBytes/CHUNK));delete value.storedName;delete value.receivedChunks;delete value.uploadUpdatedAt;}return value;}
+function exported(kind,record){const value={...record};delete value.backupOrigin;if(kind==='users'){delete value.resetLinkDigest;delete value.resetLinkExpiresAt;}if(kind==='files'){value.chunkCount=Math.max(1,Math.ceil(record.sizeBytes/CHUNK));delete value.storedName;delete value.receivedChunks;delete value.uploadUpdatedAt;}return value;}
 async function recordsFor(auth,scope,kind){if(!scopes[scope].includes(kind))fail('백업 범위를 벗어난 자료입니다.',403);return (kind==='notification_history'?await ds.notificationHistory():await ds.findAll(kind)).filter(x=>visible(auth,scope,x)&&x.status!=='uploading');}
 function receiptKey(auth,scope,archiveId){return `${auth.userId}:${scope}:${archiveId}`;}
 async function getJob(auth,id){const job=await ds.findOne('backup_jobs',x=>x.id===id&&x.userId===auth.userId);if(!job)fail('불러오기 작업을 찾지 못했습니다.',404);authorize(auth,job.scope,true);if(Date.now()-Date.parse(job.createdAt)>86400000)fail('불러오기 작업이 만료되었습니다. 파일을 다시 선택하세요.');return job;}
@@ -77,7 +77,7 @@ async function commit(auth,job){
  const owners=new Set(staged.filter(x=>!['users','site_settings','boards'].includes(x.kind)&&x.record.userId!==0).map(x=>x.record.userId));
  if(management&&!group.users?.length&&owners.size>1)fail('여러 사용자 자료가 포함되어 있습니다. 이전 users.json을 함께 선택하세요.');
  const mapUser=source=>source===0?0:management&&group.users?.length?maps.users?.[source]:auth.userId;
- if(group.users){maps.users={};entries.users=[];for(const item of group.users){const existing=users.find(u=>u.username===item.record.username);if(existing){maps.users[item.record.id]=existing.id;if(job.applyManagement&&existing.id!==auth.userId)entries.users.push({...existing,...pick(item.record,['role','permissions','active','approval'])});}else{const [id]=await ds.reserveIds('users',1);maps.users[item.record.id]=id;entries.users.push({...item.record,id});}}}
+ if(group.users){maps.users={};entries.users=[];for(const item of group.users){const existing=users.find(u=>u.username===item.record.username);if(existing){maps.users[item.record.id]=existing.id;if(job.applyManagement&&existing.id!==auth.userId)entries.users.push({...existing,...pick(item.record,['role','permissions','active','approval']),resetLinkDigest:null,resetLinkExpiresAt:null});}else{const [id]=await ds.reserveIds('users',1);maps.users[item.record.id]=id;entries.users.push({...item.record,id});}}}
  if(entries.users){const imported=new Map(entries.users.map(u=>[u.id,u]));const next=[...users.map(u=>imported.get(u.id)||u),...entries.users.filter(u=>!users.some(x=>x.id===u.id))];const L=require('./license');if(next.filter(L.usesSeat).length>L.FREE_USER_LIMIT)fail(L.licenseError(next.length).message,403);if(!next.some(u=>roleOf(u)==='admin'&&L.usesSeat(u)))fail('활성 관리자는 최소 한 명 필요합니다.');}
  for(const [kind,items] of Object.entries(group)){
   if(['users','site_settings','notification_history'].includes(kind))continue;

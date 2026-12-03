@@ -11,6 +11,15 @@ if ARGV[1] ~= '' then
   if not raw then return false end
   previous = cjson.decode(raw)
 end
+for key, value in pairs(cjson.decode(ARGV[4])) do
+  local current = previous and previous[key]
+  if current == nil then current = cjson.null end
+  if current ~= value then return false end
+end
+if ARGV[5] ~= '' then
+  local now = redis.call('TIME')
+  if tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000) >= tonumber(ARGV[5]) then return false end
+end
 local nextUser = previous or {}
 local wasActive = previous and seat(previous)
 local changes = cjson.decode(ARGV[2])

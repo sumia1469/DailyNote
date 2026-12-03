@@ -33,9 +33,9 @@ async function command(...args) {
 }
 async function findAll(name) { return (await command('HVALS',prefix+name)).map(JSON.parse); }
 async function findOne(name,predicate) { return (await findAll(name)).find(predicate); }
-async function mutateUser(id, updates) {
+async function mutateUser(id, updates, expected = {}, validUntil = null) {
  const {FREE_USER_LIMIT,licenseError} = require('./license');
- const result = await command('EVAL',require('./user-seat-script'),2,prefix+'users',prefix+'users:id',id===null?'':String(id),JSON.stringify(updates),FREE_USER_LIMIT);
+ const result = await command('EVAL',require('./user-seat-script'),2,prefix+'users',prefix+'users:id',id===null?'':String(id),JSON.stringify(updates),FREE_USER_LIMIT,JSON.stringify(expected),validUntil??'');
  if (!result) return null;
  const user = JSON.parse(result);
  if (user.code === 'LICENSE_USER_LIMIT') throw licenseError(user.count);
@@ -75,6 +75,7 @@ async function close() { if (client?.isOpen) await client.close(); client = null
 module.exports={close,findAll,findOne,insert,insertOnce,update,remove,hasAnyDelivery,insertSession,findSessionByToken,deleteExpiredSessions:async()=>{},command,initialize};
 
 
+module.exports.updateUserIfCurrent=(id,updates,expected,validUntil)=>mutateUser(id,updates,expected,validUntil);
 module.exports.reserveIds=async function(name,count){if(!count)return [];const end=Number(await command('INCRBY',prefix+name+':id',count));return Array.from({length:count},(_,i)=>end-count+i+1);};
 module.exports.notificationHistory=async function(){const keys=await command('HKEYS',prefix+'notifications:deliveries');return keys.sort().map((key,i)=>{const split=key.lastIndexOf(':');return {id:Number.parseInt(require('node:crypto').createHash('sha256').update(key).digest('hex').slice(0,13),16),releaseId:key.slice(0,split),userId:key.slice(split+1)==='shared'?0:Number(key.slice(split+1))};});};
 module.exports.commitBackup=async function(entries,receipt,settings,deliveries,expectedUsers){

@@ -15,6 +15,7 @@ async function create(reason='daily'){
   const zip=new (require('../public/vendor/jszip/jszip.min'))();
   const {scopes}=require('./backup.routes'),records={};
   for(const kind of scopes.all)records[kind]=kind==='notification_history'?await ds.notificationHistory():structuredClone(await ds.findAll(kind));
+  for(const user of records.users){delete user.resetLinkDigest;delete user.resetLinkExpiresAt;}
   records.files=records.files.filter(f=>f.status!=='uploading');
   for(const file of records.files){const chunks=[];for(let i=0;i<(file.chunkCount||1);i++){const bytes=await storage.read(file.storedName+(file.chunkCount?'.'+i:''));if(!bytes)throw Error('자동 백업 파일 원본이 없습니다: '+file.originalName);chunks.push(bytes);}const bytes=Buffer.concat(chunks);if(bytes.length!==file.sizeBytes)throw Error('자동 백업 파일 크기가 일치하지 않습니다.');zip.file('files/'+file.id+'.bin',bytes);delete file.storedName;}
   zip.file('manifest.json',JSON.stringify({format:'DailyNoteBackup',version:1,archiveId:require('node:crypto').randomUUID(),scope:'all',createdAt:new Date().toISOString(),records}));

@@ -24,6 +24,7 @@ function serveStatic(req, res) {
     '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.mjs': 'application/javascript', '.wasm': 'application/wasm',
     '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json'
   }[ext] || 'application/octet-stream';
+  if (pathname === '/reset-password.html') require('./password-reset').noStore(res);
   const filePath = path.join(PUBLIC_DIR, pathname);
   if (!filePath.startsWith(PUBLIC_DIR + path.sep)) return sendJson(res, 403, {message: 'Forbidden'});
   sendFile(res, filePath, mime);
@@ -32,6 +33,7 @@ async function handleApi(req, res) {
   const parsed = url.parse(req.url, true);
   const pathname = parsed.pathname;
   if (pathname === '/api/auth/login' && req.method === 'POST') return loginHandler(req, res);
+  if (pathname === '/api/auth/password-reset' && req.method === 'POST') return require('./password-reset').redeemResetLink(req,res);
   if (pathname === '/api/auth/register' && req.method === 'POST') return registerHandler(req,res);
   if (req.method === 'GET' && (pathname === '/api/settings' || pathname === '/api/background/1')) return settingsHandler(req, res);
   if (pathname.startsWith('/api/oauth/')) return require('./mcp-oauth').oauthRouter(req,res);

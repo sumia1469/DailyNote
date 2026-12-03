@@ -1,6 +1,7 @@
 {
   "version": 2,
   "outputDirectory": "public",
+  "headers": [{"source":"/reset-password.html","headers":[{"key":"Cache-Control","value":"no-store"},{"key":"Referrer-Policy","value":"no-referrer"}]}],
   "rewrites": [
     {
       "source": "/.well-known/oauth-protected-resource",

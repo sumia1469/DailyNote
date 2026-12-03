@@ -34,6 +34,7 @@ npm start
 | --- | --- |
 | `src/server.js` | 정적 파일·API 라우팅, 인증, 기본 기능 권한 |
 | `src/auth.js`, `src/permissions.js` | 비밀번호·세션·역할·권한 |
+| `src/password-reset.js`, `public/reset-password.js` | 관리자 발급 방식의 1회용 비밀번호 재설정 |
 | `src/datastore.js`, `src/redis-store.js` | JSON 또는 Redis 저장 |
 | `src/worklog.routes.js` | 본인 일지 CRUD |
 | `src/notification.routes.js` | 공통 공지·이전 개별 공지·사용자별 읽음 |
@@ -398,3 +399,8 @@ Node.js 설치 없이 포함된 runtime/node.exe를 사용하는 Windows x64 압
 ## ChatGPT MCP OAuth 개발자 연결 (2026-11-04)
 
 사전 승인한 클라이언트 ID·콜백 URL을 서버 환경 변수로 등록하면 DailyNote 계정 로그인·동의, PKCE S256 코드 교환, MCP 전용 **읽기 토큰**을 사용할 수 있습니다. OAuth는 기본 비활성화이며 설정 및 실서비스 검증이 필요합니다. [설정·검증 가이드](MCP-OAUTH.md)를 확인하세요. ChatGPT에서 실제 연결 성공 또는 OAuth 토큰 갱신·연결 해제까지 완료한 상태는 아닙니다.
+
+
+### 비밀번호 재설정
+
+가입 시 이메일을 확인하지 않으므로 공개 메일 발송이나 아이디 조회 API는 제공하지 않습니다. 실제 관리자만 활성·승인 사용자용 링크를 발급하며, 원본 토큰은 발급 응답에만 들어갑니다. 링크의 주소 조각은 서버 URL에 전송되지 않고 화면이 열린 뒤 지워집니다. 저장소에는 토큰 해시와 만료 시각만 보관합니다. 재설정은 JSON 사용자 쓰기 큐 또는 Redis EVAL 안에서 조건을 재검사해 비밀번호 변경·토큰 소비를 함께 처리합니다. 사용자 목록·백업 내보내기·로그에 토큰 원문이나 해시를 포함하지 않습니다. 테스트에는 운영 계정을 사용하지 않습니다.

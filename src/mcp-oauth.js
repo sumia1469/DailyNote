@@ -133,7 +133,7 @@ async function token(req,res,conf){
  const user=await ds.findOne('users',u=>u.id===record.userId);
  if(!user||user.active===false||(user.approval&&user.approval!=='approved')||user.mustChangePassword)return bad(res,'invalid_grant');
  const access=random(),issued=Date.now();
- await ds.insertSession({token:access,userId:user.id,username:user.username,expiresAt:new Date(issued+TTL_ACCESS).toISOString(),createdAt:new Date(Math.max(issued,(Date.parse(user.passwordResetAt)||0)+1)).toISOString(),mcpOnly:true,oauthClientId:id,oauthResource:resource,scope:record.scope});
+ await ds.insertSession({token:access,userId:user.id,username:user.username,expiresAt:new Date(issued+TTL_ACCESS).toISOString(),credentialResetAt:user.passwordResetAt||null,createdAt:new Date(Math.max(issued,(Date.parse(user.passwordResetAt)||0)+1)).toISOString(),mcpOnly:true,oauthClientId:id,oauthResource:resource,scope:record.scope});
  noCache(res);return sendJson(res,200,{access_token:access,token_type:'Bearer',expires_in:TTL_ACCESS/1000,scope:record.scope});
 }
 async function oauthRouter(req,res){
