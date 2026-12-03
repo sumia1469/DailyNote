@@ -51,7 +51,7 @@ function preview(){const form=$('appearance-form').elements;const values={...app
 function setAppearance(values){appearance=values;for(const key of ['fontFamily','fontSize','spacing','theme','background','loadingMotion'])$('appearance-form').elements.namedItem(key).value=key==='loadingMotion'?LoadingMotion.normalize(values[key]):values[key];preview();}
 async function refresh(reload=true){
  me=await api('/api/auth/me');if(me.mustChangePassword){location.replace('/change-password.html');return;}licenseStatus=await api('/api/license');
- if(licenseStatus.overLimit && !['users','permissions'].includes(activePanel)) activePanel=me.permissions.users?'users':'permissions';
+ if(licenseStatus.overLimit && !['users','permissions','storage'].includes(activePanel)) activePanel=me.permissions.users?'users':'permissions';
  window.AccountMenu.configure(me);
  const allowed=UIConfig.allowed('admin',me.permissions).map(menu=>menu.id);document.querySelectorAll('[data-panel]').forEach(b=>b.hidden=!allowed.includes(b.dataset.panel));
  if(!allowed.length){$('admin-create').hidden=true;$('admin-search').hidden=true;$('admin-title').textContent='관리페이지';document.querySelectorAll('.admin-panel').forEach(p=>p.hidden=true);status('관리페이지에 접근할 권한이 없습니다.',true);return;}

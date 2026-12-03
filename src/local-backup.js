@@ -1,7 +1,7 @@
 const fs=require('node:fs/promises'),path=require('node:path');
 const ds=require('./datastore'),storage=require('./file-storage');
 const {sendJson}=require('./utils');
-const cloud=()=>Boolean(process.env.REDIS_URL||process.env.UPSTASH_REDIS_REST_URL);
+const cloud=()=>require('./storage-config').mode()!=='local';
 const dir=()=>process.env.BACKUP_DIR||path.join(path.dirname(process.env.DATA_DIR||path.join(__dirname,'../data')),'backup');
 const day=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
 let running;

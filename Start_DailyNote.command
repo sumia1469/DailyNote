@@ -22,7 +22,7 @@ else
   fail '맥용 런타임이 없습니다. GitHub Actions의 DailyNote-macOS 패키지를 받아 주세요. Git의 소스 ZIP만 받은 경우 Node.js 24가 필요합니다.'
 fi
 unset NODE_OPTIONS PORT
-if "$node_bin" "$PWD/scripts/portable-start.cjs"; then
+if "$node_bin" "$PWD/scripts/portable-start.cjs" "$@"; then
   exit 0
 else
   fail 'DailyNote 실행에 실패했습니다. 위 오류를 확인해 주세요.'

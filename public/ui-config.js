@@ -14,6 +14,7 @@
       {id:'notifications',title:'공지 관리',icon:'notice',panel:'panel-notifications',read:['notifications'],actions:[{id:'admin-create',kind:'create',label:'공지 등록',permission:'notifications',page:'notification-dialog'},{id:'admin-search',kind:'search',label:'공지 검색',permission:'notifications',dialog:'notice-search-dialog'}]},
       {id:'boards',title:'게시판 관리',icon:'notice',panel:'panel-boards',read:['boards'],actions:[{id:'admin-create',kind:'create',label:'게시판 만들기',permission:'boards',page:'board-manage-dialog'}]},
       {id:'files',title:'파일 관리',icon:'files',panel:'panel-files',read:['files'],actions:[{id:'admin-create',kind:'create',label:'파일 등록',permission:'files',page:'admin-upload-dialog',extraPermission:'fileUpload'}]},
+      {id:'storage',title:'저장소 설정',icon:'files',panel:'panel-storage',read:['backups'],actions:[]},
       {id:'appearance',title:'화면·배경 설정',icon:'appearance',panel:'panel-appearance',read:['appearance'],actions:[]},
       {id:'users',title:'사용자 설정',icon:'users',panel:'panel-users',read:['users'],actions:[{id:'admin-create',kind:'create',label:'사용자 등록',permission:'users',page:'user-dialog'}]},
       {id:'permissions',title:'권한 설정',icon:'shield',panel:'panel-permissions',read:['permissions'],actions:[]}
