@@ -12,9 +12,12 @@ async function prompts(work){
  try{return await work(ask,secret);}finally{rl.close();}
 }
 async function configure(dataDir,{force=false,file}={}){
- const saved=cfg.loadLocal(file);
- if(!force&&saved)return saved;
- if(!force&&(fs.existsSync(path.join(dataDir,'users.json'))||!process.stdin.isTTY))return {mode:'local'};
+ // Explicit recovery must work even if the saved settings cannot be read or validated.
+ if(!force){
+  const saved=cfg.loadLocal(file);
+  if(saved)return saved;
+  if(fs.existsSync(path.join(dataDir,'users.json'))||!process.stdin.isTTY)return {mode:'local'};
+ }
  if(!process.stdin.isTTY)throw Error('터미널에서 저장소 설정을 열어 주세요.');
  return prompts(async(ask,secret)=>{
   console.log('\nDailyNote 저장소 설정\n1. 로컬 파일 (기본값, 인터넷·DB 불필요)\n2. PostgreSQL / Neon 연결');

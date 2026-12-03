@@ -34,3 +34,31 @@ test('portable preferences change only an owner-only settings file, leaving data
   assert.equal(fs.readFileSync(data,'utf8'),'[{"id":1,"username":"sample"}]');
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('explicit portable recovery skips unreadable saved settings; ordinary startup fails closed',async()=>{
+ const {configure}=require('../scripts/setup-storage.cjs');
+ const {spawnSync}=require('node:child_process');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'dailynote-storage-recovery-'));
+ const file=path.join(root,'.storage-settings.json');
+ const cases=[['malformed JSON','{broken',0o600,/SyntaxError/],
+  ['invalid URL','{"mode":"postgres","url":"not-a-url"}',0o600,/PostgreSQL 연결 주소/]];
+ if(process.platform!=='win32')cases.push(['broad permissions','{"mode":"local"}',0o644,/소유자만/]);
+ try{
+  fs.writeFileSync(path.join(root,'users.json'),'[{"id":1}]');
+  for(const [name,value,mode,error] of cases){
+   fs.writeFileSync(file,value);fs.chmodSync(file,mode);
+   await assert.rejects(configure(root,{file}),error,name);
+   const result=spawnSync(process.execPath,['-e',`
+    const {configure}=require('./scripts/setup-storage.cjs');
+    configure(process.argv[1],{force:true,file:process.argv[2]}).catch(error=>{
+     console.log(error.message);process.exitCode=1;
+    });
+   `,root,file],{cwd:path.join(__dirname,'..'),stdio:['ignore','pipe','pipe'],encoding:'utf8',timeout:5000});
+   assert.ifError(result.error);
+   assert.equal(result.status,1,name);
+   assert.match(result.stdout,/터미널에서 저장소 설정을 열어 주세요/,name);
+   assert.equal(fs.readFileSync(file,'utf8'),value,name);
+  }
+  assert.equal(fs.readFileSync(path.join(root,'users.json'),'utf8'),'[{"id":1}]');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
