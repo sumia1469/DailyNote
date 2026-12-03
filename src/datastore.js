@@ -69,12 +69,14 @@ async function findOne(name, predicate) {
   return arr.find(predicate);
 }
 let userQueue = Promise.resolve();
-function mutateUser(id, changes) {
+function mutateUser(id, changes, expected = {}, validUntil = null) {
   const operation = userQueue.then(async () => {
     const users = await load('users');
     const index = id === null ? -1 : users.findIndex(user => user.id === id);
     if (id !== null && index === -1) return null;
     const previous = index === -1 ? null : users[index];
+    if (Object.entries(expected).some(([key, value]) => (previous?.[key] ?? null) !== value)
+      || (validUntil !== null && Date.now() >= validUntil)) return null;
     const next = previous ? {...previous, ...changes} : {...changes, id:users.reduce((m,u)=>Math.max(m,Number(u.id)||0),counters.users||0)+1};
     counters.users=Math.max(counters.users||0,next.id);
     require('./license').assertSeatChange(users, previous, next);
@@ -156,6 +158,7 @@ module.exports = {
   findSessionByToken, insertSession, deleteExpiredSessions
 };
 
+module.exports.updateUserIfCurrent=(id,updates,expected,validUntil)=>mutateUser(id,updates,expected,validUntil);
 module.exports.reserveIds=async function(name,count){const arr=await load(name),start=arr.reduce((max,x)=>Math.max(max,Number(x.id)||0),counters[name]||0);counters[name]=start+count;return Array.from({length:count},(_,i)=>start+i+1);};
 module.exports.notificationHistory=async function(){return (await load('notifications-deliveries')).map((x,i)=>{const split=x.key.lastIndexOf(':');return {id:Number.parseInt(require('node:crypto').createHash('sha256').update(x.key).digest('hex').slice(0,13),16),releaseId:x.key.slice(0,split),userId:x.key.slice(split+1)==='shared'?0:Number(x.key.slice(split+1))};});};
 module.exports.commitBackup=async function(entries,receipt,settings,deliveries,expectedUsers){

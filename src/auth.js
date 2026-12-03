@@ -31,7 +31,7 @@ async function createLoginSession(user) {
   const expires = new Date(Date.now() + (cfg.TOKEN_EXPIRES_HOURS || 24) * 3600 * 1000);
   await ds.insertSession({
     token, userId: user.id, username: user.username,
-    expiresAt: expires.toISOString(),
+    expiresAt: expires.toISOString(), credentialResetAt: user.passwordResetAt || null,
     createdAt: new Date(Math.max(Date.now(), (Date.parse(user.passwordResetAt)||0)+1)).toISOString()
   });
   return { token, userId: user.id, username: user.username, mustChangePassword:user.mustChangePassword===true };
@@ -46,6 +46,7 @@ async function verifyToken(req) {
   if (!sess) return null;
   const user = await ds.findOne('users', u => u.id === sess.userId);
   if (!user || user.active === false || (user.approval && user.approval !== 'approved')) return null;
+  if (Object.hasOwn(sess,'credentialResetAt') && sess.credentialResetAt !== (user.passwordResetAt || null)) return null;
   if (user.passwordResetAt && (!sess.createdAt || new Date(sess.createdAt).getTime() <= new Date(user.passwordResetAt).getTime())) return null;
   const {roleOf, rightsOf} = require('./permissions');
   return { userId: user.id, username: user.username, ...require('./profile').profileOf(user), role: roleOf(user), permissions: rightsOf(user), mustChangePassword:user.mustChangePassword===true, mcpOnly:sess.mcpOnly===true, oauthClientId:sess.mcpOnly?sess.oauthClientId:undefined, oauthResource:sess.mcpOnly?sess.oauthResource:undefined, scope:sess.mcpOnly?sess.scope:undefined };
@@ -59,7 +60,8 @@ async function changePasswordHandler(req,res,auth) {
   if(body.password===body.currentPassword)return sendJson(res,400,{message:'임시 또는 기존 비밀번호와 다른 비밀번호를 입력하세요.'});
   const user=await ds.findOne('users',u=>u.id===auth.userId);
   if(!crypto.timingSafeEqual(hashPassword(body.currentPassword,Buffer.from(user.salt,'hex')),Buffer.from(user.password,'hex')))return sendJson(res,400,{message:'현재 또는 임시 비밀번호가 올바르지 않습니다.'});
-  const updated=await ds.update('users',user.id,{...makeUserRecord(user.username,body.password),mustChangePassword:false,passwordResetAt:new Date().toISOString()});
+  const updated=await ds.updateUserIfCurrent(user.id,{...makeUserRecord(user.username,body.password),mustChangePassword:false,passwordResetAt:new Date().toISOString(),resetLinkDigest:null,resetLinkExpiresAt:null},{salt:user.salt,username:user.username,active:user.active??null,approval:user.approval??null});
+  if(!updated)return sendJson(res,409,{message:'계정 정보가 변경되었습니다. 다시 로그인해 주세요.'});
   return sendJson(res,200,{...await createLoginSession(updated),message:'비밀번호를 변경했습니다.'});
 }
 

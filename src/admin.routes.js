@@ -2,6 +2,7 @@ const ds = require('./datastore');
 const posts=require('./notice-posts');
 const {sendJson, parseJsonBody} = require('./utils');
 const {makeUserRecord} = require('./auth');
+const {issueResetLink, noStore} = require('./password-reset');
 const {keys, basicKeys, roleOf, safeUser, rightsOf} = require('./permissions');
 const storage = require('./file-storage');
 const {downloadHandler,removeStored}=require('./upload.routes');
@@ -34,11 +35,17 @@ async function adminRouter(req,res,auth) {
     const existing=id?await ds.findOne('users',u=>u.id===id):null;
     if(id&&!existing)return sendJson(res,404,{message:'사용자를 찾을 수 없습니다.'});
     if (area==='users' && existing && roleOf(existing)==='admin' && auth.role!=='admin' && method!=='GET') return sendJson(res,403,{message:'관리자 계정은 관리자만 수정할 수 있습니다.'});
+    if (area==='users' && existing && method==='POST' && action==='password-reset-link') {
+      noStore(res);
+      if(auth.role!=='admin')return sendJson(res,403,{message:'재설정 링크는 관리자만 발급할 수 있습니다.'});
+      const result=await issueResetLink(existing);
+      return result ? sendJson(res,201,result) : sendJson(res,409,{message:'활성·승인 계정에만 발급할 수 있습니다. 목록을 새로고침해 주세요.'});
+    }
     if (area==='users' && existing && method==='POST' && action==='reset-password') {
       if(auth.role!=='admin')return sendJson(res,403,{message:'비밀번호 초기화는 관리자만 할 수 있습니다.'});
       if(typeof body.password!=='string'||body.password.length<8||body.password.length>128)return sendJson(res,400,{message:'새 비밀번호는 8~128자로 입력하세요.'});
       if(body.password!==body.passwordConfirmation)return sendJson(res,400,{message:'비밀번호 확인이 일치하지 않습니다.'});
-      await ds.update('users',id,{...makeUserRecord(existing.username,body.password),mustChangePassword:true,passwordResetAt:new Date().toISOString()});
+      await ds.update('users',id,{...makeUserRecord(existing.username,body.password),mustChangePassword:true,passwordResetAt:new Date().toISOString(),resetLinkDigest:null,resetLinkExpiresAt:null});
       return sendJson(res,200,{message:'임시 비밀번호를 설정했습니다. 사용자는 로그인 후 본인 비밀번호를 변경해야 합니다.'});
     }
     if (area==='users' && existing && method==='POST' && ['approve','reject'].includes(action)) {
@@ -80,6 +87,9 @@ async function adminRouter(req,res,auth) {
         if(roleOf(existing)==='admin'&&(updates.role==='member'||updates.active===false)) {
           const others=(await ds.findAll('users')).filter(u=>u.id!==id&&roleOf(u)==='admin'&&u.active!==false);
           if(!others.length)return sendJson(res,400,{message:'활성 관리자는 최소 한 명 필요합니다.'});
+        }
+        if(updates.password || updates.active===false || roleOf(existing)!==(updates.role||roleOf(existing)) || (updates.username!==undefined && updates.username!==existing.username)) {
+          Object.assign(updates,{resetLinkDigest:null,resetLinkExpiresAt:null});
         }
         return sendJson(res,200,safeUser(await ds.update('users',id,updates)));
       }
