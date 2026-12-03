@@ -2,7 +2,8 @@
 const fs = require('fs');
 const path = require('path');
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '../data');
-if (!(process.env.REDIS_URL || process.env.UPSTASH_REDIS_REST_URL)) fs.mkdirSync(DATA_DIR, {recursive: true});
+const storageMode=require('./storage-config').mode();
+if (storageMode==='local' && !process.env.VERCEL) fs.mkdirSync(DATA_DIR, {recursive: true});
 const cache = {};
 const counters = {};
 const transactionPath = path.join(DATA_DIR, 'backup-transaction.json');
@@ -183,5 +184,8 @@ module.exports.commitBackup=async function(entries,receipt,settings,deliveries,e
 
 module.exports.appendAudit=async function(entry,limit,days){const arr=await load('audit_logs');const next=arr.filter(x=>Date.parse(x.at)>=Date.now()-days*86400000);const id=Math.max(counters.audit_logs||0,...arr.map(x=>x.id||0))+1;counters.audit_logs=id;next.push({...entry,id});cache.audit_logs=next.slice(-limit);const fp=filePath('audit_logs');await fs.promises.writeFile(fp+'.tmp',JSON.stringify(cache.audit_logs));await fs.promises.rename(fp+'.tmp',fp);};
 
-if ((process.env.REDIS_URL || process.env.UPSTASH_REDIS_REST_URL)) module.exports = require('./redis-store');
+if (storageMode==='redis') module.exports = require('./redis-store');
+if (storageMode==='postgres') module.exports = new Proxy({},{
+ get(_,name){return (...args)=>require('./postgres-store').getStore()[name](...args);}
+});
 

@@ -39,8 +39,14 @@ def build(out, runtime_zip=None, platform='win-x64'):
             for folder in ['public', 'src']:
                 for file in sorted((ROOT/folder).rglob('*')):
                     if file.is_file(): target.write(file, prefix+file.relative_to(ROOT).as_posix())
+            # Pure-JavaScript drivers are bundled; neither mode needs npm on first run.
+            if not (ROOT/'node_modules/pg/package.json').is_file():
+                raise FileNotFoundError('Run npm ci --omit=dev before building the portable package')
+            for file in sorted((ROOT/'node_modules').rglob('*')):
+                if file.is_file() and '.bin' not in file.parts:
+                    target.write(file, prefix+file.relative_to(ROOT).as_posix())
             launchers = ['Start_DailyNote.bat','Create_DailyNote_Shortcut.bat'] if platform == 'win-x64' else ['Start_DailyNote.command']
-            for name in launchers + ['scripts/portable-start.cjs','docs/LOCAL-PORTABLE.md','LICENSE']:
+            for name in launchers + ['scripts/portable-start.cjs','scripts/setup-storage.cjs','docs/LOCAL-PORTABLE.md','LICENSE']:
                 if name.endswith('.command'):
                     info = zipfile.ZipInfo(prefix+name)
                     info.create_system = 3

@@ -3,6 +3,7 @@ const http = require('http');
 const url = require('url');
 const path = require('path');
 const cfg = require('./config');
+const storageConfig=require('./storage-config');
 const {sendJson, sendFile} = require('./utils');
 const {loginHandler, verifyToken, registerHandler, changePasswordHandler} = require('./auth');
 const {userRouter} = require('./user.routes');
@@ -47,6 +48,7 @@ async function handleApi(req, res) {
   if (authInfo.mustChangePassword) return sendJson(res,403,{code:'PASSWORD_CHANGE_REQUIRED',message:'비밀번호를 변경한 후 이용해 주세요.'});
   const license = await require('./license').status();
   const recovery = /^\/api\/admin\/(users|permissions|directory)(\/|$)/.test(pathname);
+  if (pathname==='/api/admin/storage') return require('./storage-admin').router(req,res,authInfo);
   if (license.overLimit && !recovery) throw require('./license').licenseError(license.activeUserCount);
   if(pathname==='/api/mcp')return require('./mcp').mcpRouter(req,res,authInfo,handleApi);
   if (pathname === '/api/auth/profile' && req.method === 'PUT') return require('./profile').updateProfile(req,res,authInfo);
@@ -88,11 +90,23 @@ async function handler(req, res) {
   const parsed = url.parse(req.url);
   if (parsed.pathname.startsWith('/.well-known/oauth-') && req.method==='GET') {const meta=require('./mcp-oauth').metadata(parsed.pathname);return meta?sendJson(res,200,meta):sendJson(res,404,{message:'OAuth not configured'});}
   if (!parsed.pathname.startsWith('/api/')) return serveStatic(req, res);
-  if (process.env.VERCEL && !(process.env.REDIS_URL || process.env.UPSTASH_REDIS_REST_URL)) return sendJson(res, 503, {message: '데이터 저장소가 연결되지 않았습니다. Vercel에서 Redis 환경 변수를 설정해 주세요.'});
-  if ((process.env.REDIS_URL || process.env.UPSTASH_REDIS_REST_URL)) await require('./redis-store').initialize();
+  const storageMode=storageConfig.mode();
+  if (process.env.VERCEL && storageMode==='local') return sendJson(res,503,{message:'운영 저장소가 설정되지 않았습니다. 관리자에게 문의해 주세요.'});
+  if (storageMode!=='local'){
+   try{await require('./datastore').initialize();}
+   catch(error){
+    console.error('DailyNote storage unavailable', /^(?:[A-Z0-9_]{2,50}|[0-9]{5})$/.test(error.code||'')?error.code:'STORAGE_INIT');
+    return sendJson(res,503,{code:'STORAGE_UNAVAILABLE',message:'저장소에 연결할 수 없습니다. 관리자에게 문의해 주세요.'});
+   }
+  }
   await handleApi(req, res);
  } catch (error) {
+  if (!res.headersSent && ['postgres','redis'].includes(storageConfig.mode()) && /^(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ECONNRESET|57P0[123]|08[0-9A-Z]{3})$/.test(error.code||'')){
+   console.error('DailyNote storage connection error',error.code);
+   return sendJson(res,503,{code:'STORAGE_UNAVAILABLE',message:'저장소에 연결할 수 없습니다. 관리자에게 문의해 주세요.'});
+  }
   console.error(error.message);
+  if (!res.headersSent && error.code === 'DAILYNOTE_DUPLICATE_USER') return sendJson(res,409,{message:'이미 사용 중인 아이디입니다.'});
   if (!res.headersSent && error.code === 'LICENSE_USER_LIMIT') return sendJson(res,403,{code:error.code,message:error.message,...error.details});
   if (!res.headersSent) sendJson(res, 500, {message: 'Server error'});
   else res.end();

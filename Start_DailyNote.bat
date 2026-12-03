@@ -10,6 +10,6 @@ if not exist "%~dp0runtime\node.exe" (
 )
 set "NODE_OPTIONS="
 set "PORT="
-"%~dp0runtime\node.exe" "%~dp0scripts\portable-start.cjs"
+"%~dp0runtime\node.exe" "%~dp0scripts\portable-start.cjs" %*
 if errorlevel 1 pause
 endlocal

@@ -13,6 +13,7 @@ const SUITES={
 function available(){
  return process.env.DAILYNOTE_MCP_TEST_MODE==='1'
   && !process.env.VERCEL
+  && require('./storage-config').mode()==='local'
   && !process.env.REDIS_URL
   && !process.env.UPSTASH_REDIS_REST_URL
   && process.env.NODE_ENV!=='production';
@@ -28,7 +29,7 @@ async function run(suite){
  try{dir=await mkdtemp(join(tmpdir(),'dailynote-mcp-regression-'));}catch(error){running=false;throw error;}
  try{
   const env={...process.env,DATA_DIR:dir,UPLOAD_DIR:join(dir,'uploads'),DAILYNOTE_MCP_ADMIN_WRITES:'0',DAILYNOTE_MCP_TEST_MODE:'0'};
-  for(const key of ['REDIS_URL','UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN','VERCEL','ADMIN_PASSWORD','DAILYNOTE_MCP_TOKEN'])delete env[key];
+  for(const key of ['DAILYNOTE_STORAGE','DAILYNOTE_POSTGRES_URL','DATABASE_URL','REDIS_URL','UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN','VERCEL','ADMIN_PASSWORD','DAILYNOTE_MCP_TOKEN'])delete env[key];
   const started=Date.now();
   try{
    const {stdout}=await execFileAsync(process.execPath,['--test',...files],{cwd:root,env,timeout:90000,maxBuffer:512*1024});
