@@ -4,6 +4,7 @@
 // No dynamic registration, implicit flow, password grant or external network calls.
 const crypto=require('node:crypto');
 const ds=require('./datastore');
+const storageMode=require('./storage-config').mode;
 const {sendJson}=require('./utils');
 const TTL_CODE=5*60*1000,TTL_ACCESS=60*60*1000,TTL_REFRESH=30*86400000;
 const digest=value=>crypto.createHash('sha256').update(value).digest('hex');
@@ -56,7 +57,8 @@ function validateRequest(conf,p){
 const pending=new Map(),redeemed=new Set(),loginAttempts=new Map();
 async function loginAllowed(username){
  const key=digest(String(username).toLowerCase());
- if(process.env.REDIS_URL||process.env.UPSTASH_REDIS_REST_URL){
+ if(storageMode()==='postgres')return (await ds.incrementOAuthAttempts('attempt:'+key))<=10;
+ if(storageMode()==='redis'){
   const store=require('./redis-store');const redisKey='dailyNote:oauth:attempt:'+key;
   const count=Number(await store.command('INCR',redisKey));
   if(count===1)await store.command('EXPIRE',redisKey,600);
@@ -80,7 +82,8 @@ async function account(username,password){
 async function issueAuthCode(record,user){
  const code=random(),hashed=digest(code);
  const data={...record,userId:user.id,expiresAt:Date.now()+TTL_CODE};
- if(process.env.REDIS_URL||process.env.UPSTASH_REDIS_REST_URL){
+ if(storageMode()==='postgres'){await ds.putOAuthCode('code:'+hashed,data);return code;}
+ if(storageMode()==='redis'){
   await require('./redis-store').command('SET','dailyNote:oauth:code:'+hashed,JSON.stringify(data),'EX',300);
  }else{
   pending.set(hashed,data);clean();
@@ -89,7 +92,8 @@ async function issueAuthCode(record,user){
 }
 async function consumeCode(code){
  const hashed=digest(code);
- if(process.env.REDIS_URL||process.env.UPSTASH_REDIS_REST_URL){
+ if(storageMode()==='postgres')return ds.consumeOAuthCode('code:'+hashed);
+ if(storageMode()==='redis'){
   const raw=await require('./redis-store').command('GETDEL','dailyNote:oauth:code:'+hashed);
   return raw?JSON.parse(raw):null;
  }

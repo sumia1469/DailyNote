@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/server.js",
     "init": "node scripts/init.js",
+    "db:setup": "node scripts/setup-storage.cjs",
     "test": "node --test test/*.test.js",
     "test:ui": "node --test test/ui-contract.test.js",
     "test:browser": "node scripts/verify-ui.cjs",
@@ -32,6 +33,7 @@
   "author": "이노마인드랩스",
   "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
+    "pg": "8.16.3",
     "redis": "^5.0.0"
   },
   "private": true

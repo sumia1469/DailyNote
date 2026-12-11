@@ -3,7 +3,8 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const {spawn}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
 function localEnvironment(){
- for(const key of ['VERCEL','REDIS_URL','UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN'])delete process.env[key];
+ for(const key of ['VERCEL','REDIS_URL','UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN','DAILYNOTE_POSTGRES_URL','DATABASE_URL','DAILYNOTE_ALLOW_EMPTY_DB'])delete process.env[key];
+ process.env.DAILYNOTE_STORAGE='local';process.env.DAILYNOTE_PORTABLE='1';
  process.env.DATA_DIR=path.join(root,'data');process.env.UPLOAD_DIR=path.join(root,'uploads');
 }
 function identity(dir){
@@ -61,12 +62,20 @@ async function main(){
  const server=http.createServer((req,res)=>{res.writeHead(503);res.end('Starting DailyNote');});
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});
  try{
-  await initialize(process.env.DATA_DIR);await require('../src/local-backup').startup();const handler=require('../src/server');
+  const wizard=require('./setup-storage.cjs');
+  const choice=await wizard.configure(process.env.DATA_DIR,{force:process.argv.includes('--configure-storage')});
+  process.env.DAILYNOTE_STORAGE=choice.mode;
+  if(choice.mode==='postgres'){
+   process.env.DAILYNOTE_POSTGRES_URL=choice.url;
+   const store=require('../src/postgres-store').getStore();
+   try{await wizard.postgresAdmin(store);}catch(error){await store.close().catch(()=>{});throw error;}
+  }else{await initialize(process.env.DATA_DIR);await require('../src/local-backup').startup();}
+  const handler=require('../src/server');
   server.removeAllListeners('request');server.on('request',(req,res)=>{
    if(req.method==='GET'&&req.url==='/__dailynote_local_health'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify({app:'DailyNote',instance:id}));}
    return handler(req,res);
   });
-  console.log('\nDailyNote '+address+'\n종료하려면 이 창에서 Ctrl+C를 누르세요.\n자료: '+process.env.DATA_DIR);
+  console.log('\nDailyNote '+address+'\n종료하려면 이 창에서 Ctrl+C를 누르세요.\n자료: '+(choice.mode==='local'?process.env.DATA_DIR:'PostgreSQL / Neon'));
   openBrowser(address);
  }catch(e){server.close();throw e;}
 }
