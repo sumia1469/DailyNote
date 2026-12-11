@@ -1,0 +1,62 @@
+.worklog-report-toolbar {
+  display: flex;
+}
+
+.worklog-report-toolbar button {
+  margin-bottom: 12px;
+}
+
+.worklog-report-dialog {
+  width: min(660px, calc(100vw - 32px));
+}
+
+.worklog-report-period {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.worklog-report-period label,
+.worklog-report-preview-label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.worklog-report-period [hidden] {
+  display: none;
+}
+
+.worklog-report-dialog :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: max(1em, 16px);
+}
+
+.worklog-report-dialog textarea {
+  min-height: 120px;
+  height: min(42dvh, 380px);
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.worklog-report-dialog .journal-dialog-actions {
+  align-items: center;
+  margin-top: 12px;
+}
+
+.worklog-report-dialog [role="status"] {
+  margin: 8px 0 0;
+}
+
+.worklog-report-dialog [role="status"]:empty {
+  margin: 0;
+}

@@ -14,7 +14,8 @@
 <link rel="stylesheet" href="list-scroll.css"><link rel="stylesheet" href="pull-refresh.css"><link rel="apple-touch-icon" href="images/dailynote-192.png"><link rel="icon" href="brand/app-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="brand/apple-touch-icon.png"><link rel="stylesheet" href="brand/brand.css"><link rel="stylesheet" href="boards.css">
 <link rel="stylesheet" href="category-tabs.css">
 <link rel="stylesheet" href="loading-motion.css"><link rel="stylesheet" href="loading.css">
-<link rel="stylesheet" href="writing-forms.css"><link rel="stylesheet" href="backup.css"><link rel="stylesheet" href="mobile-inputs.css"></head>
+<link rel="stylesheet" href="writing-forms.css"><link rel="stylesheet" href="backup.css"><link rel="stylesheet" href="worklog-report.css">
+<link rel="stylesheet" href="mobile-inputs.css"></head>
 <body>
 <!-- 로그인 섹션 -->
 <section id="login-section" class="login-section">
@@ -104,6 +105,9 @@
   </section>
   <!-- 업무일지 UI -->
   <section id="worklog-section" class="worklog-section">
+    <div class="worklog-report-toolbar">
+      <button type="button" id="worklog-report-open" class="secondary-btn" aria-haspopup="dialog" aria-controls="worklog-report-dialog" hidden>주간·월간 보고서</button>
+    </div>
     <button type="button" id="duplicate-worklog-btn" hidden disabled>선택 일지 복제</button>
     <div id="worklog-search-nav" class="worklog-search-nav" hidden><span id="worklog-search-count" role="status" aria-live="polite"></span><button type="button" id="worklog-search-prev" aria-label="이전 검색 결과" title="이전 검색 결과">↑</button><button type="button" id="worklog-search-next" aria-label="다음 검색 결과" title="다음 검색 결과">↓</button><button type="button" id="worklog-search-clear" aria-label="검색 해제" title="검색 해제">×</button></div>
     <p id="active-filter" class="active-filter" hidden></p>
@@ -138,6 +142,32 @@
       </div>
       <button type="submit" class="primary-btn upload-btn">업로드</button><p id="file-upload-status" class="dialog-error" role="alert"></p>
     </form>
+</dialog>
+<dialog id="worklog-report-dialog" class="journal-dialog worklog-report-dialog" aria-labelledby="worklog-report-title">
+  <div class="journal-dialog-header">
+    <h2 id="worklog-report-title">업무보고서</h2>
+    <button type="button" id="worklog-report-close" class="shell-icon" data-icon="close" aria-label="보고서 닫기"></button>
+  </div>
+  <div class="worklog-report-period">
+    <label for="worklog-report-type">보고서 종류
+      <select id="worklog-report-type" autofocus><option value="week">주간</option><option value="month">월간</option></select>
+    </label>
+    <label id="worklog-report-date-field" for="worklog-report-date">주간 기준일
+      <input type="date" id="worklog-report-date">
+    </label>
+    <label id="worklog-report-month-field" for="worklog-report-month" hidden>대상 월
+      <input type="month" id="worklog-report-month" placeholder="YYYY-MM">
+    </label>
+  </div>
+  <p id="worklog-report-range" aria-live="polite"></p>
+  <label class="worklog-report-preview-label" for="worklog-report-preview">미리보기 · 편집
+    <textarea id="worklog-report-preview" rows="12" spellcheck="false" disabled></textarea>
+  </label>
+  <p id="worklog-report-status" role="status"></p>
+  <div class="journal-dialog-actions">
+    <button type="button" id="worklog-report-retry" class="secondary-btn" hidden>다시 불러오기</button>
+    <button type="button" id="worklog-report-copy" class="primary-btn" disabled>보고서 복사</button>
+  </div>
 </dialog>
 <dialog id="search-dialog" class="journal-dialog ui-search-dialog" aria-labelledby="search-dialog-title">
   <div class="journal-dialog-header"><h2 id="search-dialog-title">일지 검색</h2><button type="button" id="search-close" class="shell-icon" aria-label="검색 닫기" data-icon="close" autofocus></button></div>
@@ -314,6 +344,7 @@
 <script src="reference-core.js"></script><script src="references.js"></script><script src="account-menu.js"></script><script src="app-shell.js"></script>
 <script src="worklog-excel.js"></script>
 <script src="journal-controls.js"></script>
+<script src="worklog-report.js"></script>
 <script src="worklog-search.js"></script>
 <script src="file-transfer.js"></script>
 <script src="file-preview.js"></script>

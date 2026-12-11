@@ -5,6 +5,11 @@ on:
     paths:
       - 'public/script.js'
       - 'public/todo-inline.js'
+      - 'public/account-menu.js'
+      - 'public/worklog-sections.js'
+      - 'public/worklog-report.js'
+      - 'scripts/verify-worklog-numbering.cjs'
+      - 'scripts/verify-worklog-report.cjs'
       - 'public/todo-menu.js'
       - 'public/file-transfer.js'
       - 'public/text-import.js'
@@ -49,3 +54,9 @@ jobs:
         run: |
           PLAYWRIGHT_MODULE_PATH="$RUNNER_TEMP/dailynote-browser/node_modules/playwright" node scripts/verify-todo-menu.cjs
           PLAYWRIGHT_MODULE_PATH="$RUNNER_TEMP/dailynote-browser/node_modules/playwright" node scripts/verify-admin-files.cjs
+      - name: Verify worklog reporting and numbering
+        env:
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/dailynote-browser/node_modules/playwright
+        run: |
+          node scripts/verify-worklog-report.cjs
+          node scripts/verify-worklog-numbering.cjs
