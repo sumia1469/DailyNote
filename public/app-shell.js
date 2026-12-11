@@ -46,7 +46,7 @@
     if(isNotice)window.NotificationPage?.load(detailId);else window.NotificationPage?.cancel();
     if(ref)window.References.loadDetail(ref[1],ref[2]);else window.References.cancelDetail();
     const canonical=boardRoute&&key==='boards'?route:ref?ref[0]:isNotice?'notifications/'+detailId:key;if(canonical&&location.hash!=='#'+canonical)history.replaceState(null,'','#'+canonical);
-    window.JournalControls?.close();drawer.close();window.MemoApp?.activate(key,user);window.CalendarApp?.activate(key,user);window.BoardApp?.activate(key,user);
+    window.JournalControls?.close();window.WorklogReport?.close();drawer.close();window.MemoApp?.activate(key,user);window.CalendarApp?.activate(key,user);window.BoardApp?.activate(key,user);
     window.DataTools?.activate();
     scroll.activate(canonical||'empty',!isDetail?history.state?.referenceScroll:undefined);
     if(isDetail){document.getElementById('shell-title').setAttribute('tabindex','-1');document.getElementById('shell-title').focus();}

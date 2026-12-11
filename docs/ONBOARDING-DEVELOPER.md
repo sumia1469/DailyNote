@@ -45,7 +45,9 @@ npm start
 | `public/script.js` | 사용자 로그인·업무 데이터·폼 저장 |
 | `public/admin.js` | 관리자 데이터·팝업 제출·설정 |
 | `public/journal-controls.js` | 일지 카드 메뉴·검색·삭제 확인 |
+| `public/worklog-report.js` | 기존 본인 일지 조회, 주간·월간 집계, 편집 초안과 복사 |
 | `public/todo-inline.js`, `public/list-editor.js` | TODO 인라인 수정·목록 구조 |
+| `public/worklog-sections.js`, `public/account-menu.js` | TODO·익일 계획 행의 위치별 번호 렌더링과 브라우저의 계정별 표시 설정 |
 | `public/ui-shell.css` | 최종 공통 디자인 규칙 |
 | `test/` | Node 기본 테스트 러너 |
 
