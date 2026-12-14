@@ -17,7 +17,15 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
  async function saved(){return ds.findOne('work_logs',x=>x.id===log.id);}
  const out=process.env.UI_CAPTURE_DIR||path.join(tmp,'captures');fs.mkdirSync(out,{recursive:true});
  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
-  await page.setViewportSize(viewport);await ready();if(viewport.width===390){await button().tap();await menu.waitFor({state:'visible'});}else await open();const touchTarget=await button().boundingBox();assert.ok(touchTarget.width>=44&&touchTarget.height>=44,'always-visible 44px row action');assert.equal(await menu.getByRole('menuitem').count(),4);assert.equal(await menu.locator('button > svg.app-icon').count(),4);
+  await page.setViewportSize(viewport);await ready();
+  const alignment=await rows.evaluateAll(items=>items.map(row=>{
+   const menu=row.querySelector(':scope > .todo-menu-trigger'),drag=row.querySelector(':scope > .todo-drag-handle'),m=menu.getBoundingClientRect(),d=drag.getBoundingClientRect();
+   return {menuFirst:menu.nextElementSibling===drag,rightmost:row.lastElementChild===drag,leftGap:d.left-m.right,x:d.right,w:d.width,h:d.height};
+  }));
+  assert.ok(alignment.every(x=>x.menuFirst&&x.rightmost&&x.leftGap>=7&&x.w>=44&&x.h>=44&&Math.abs(x.x-alignment[0].x)<1),'menu, spacing, and right-aligned handles at each indent');
+  await rows.first().locator('.todo-drag-handle').dispatchEvent('contextmenu',{bubbles:true,cancelable:true});
+  assert.equal(await button().getAttribute('aria-expanded'),'false','long press stays on the handle');
+  if(viewport.width===390){await button().tap();await menu.waitFor({state:'visible'});}else await open();const touchTarget=await button().boundingBox();assert.ok(touchTarget.width>=44&&touchTarget.height>=44,'always-visible 44px row action');assert.equal(await menu.getByRole('menuitem').count(),4);assert.equal(await menu.locator('button > svg.app-icon').count(),4);
 // Chromium 158+ serializes flex-start as its CSS alias flow-start.
   const alignments=await menu.locator('button').evaluateAll(nodes=>nodes.map(n=>getComputedStyle(n).justifyContent));
   assert.deepEqual(alignments.map(value=>value==='flow-start'?'flex-start':value),['flex-start','flex-start','flex-start','flex-start']);const iconX=await menu.locator('button > svg.app-icon').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().left));assert.ok(iconX.every(x=>Math.abs(x-iconX[0])<1),'all menu icons share one left edge');const box=await menu.boundingBox();assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=viewport.width&&box.y+box.height<=viewport.height);await page.screenshot({path:path.join(out,'todo-menu-'+viewport.width+'.png')});
