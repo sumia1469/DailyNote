@@ -26,7 +26,7 @@
 .todo-inline-add-menu::backdrop {background:#0001}
 
 .todo-text-btn {touch-action:manipulation}
-.todo-drag-handle {flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:5px;border:0;border-radius:8px;background:transparent;color:var(--muted,#64748b);cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.todo-drag-handle {flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:5px;border:0;border-radius:8px;background:transparent;color:var(--muted,#64748b);cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none}
 .todo-drag-handle svg {width:16px;height:16px;pointer-events:none}
 .todo-drag-handle:active {cursor:grabbing}
 .todo-drag-handle:focus-visible {outline:2px solid #2563eb}
