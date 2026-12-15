@@ -12,7 +12,6 @@
  const fallback='키보드의 마이크로 받아쓰기 하세요. iPhone은 키보드 오른쪽 아래에 있습니다.';
  const allowBrowser=location.origin==='https://dailynote-rose.vercel.app';
  const errors={
-  'not-allowed':'마이크 접근이 거부됐습니다. 브라우저의 마이크 권한을 확인해 주세요.',
   'service-not-allowed':fallback,
   'language-not-supported':fallback,
   'audio-capture':'마이크를 찾지 못했습니다. 기기 연결을 확인해 주세요.',
@@ -72,6 +71,68 @@
    s.stopping=true;note.textContent='입력을 마치는 중…';
    s.timer=setTimeout(()=>finish(s,'음성 입력을 종료했습니다.'),3000);
    try{s.engine.stop();}catch{finish(s,'음성 입력을 종료했습니다.');}
+  }
+  function permissionHelp(s){
+   if(session!==s)return;
+   finish(s,'마이크 또는 음성 인식 권한을 확인해 주세요.');
+   if(!editor.isConnected||!editor.getClientRects().length)return;
+   const dialog=document.createElement('dialog');
+   dialog.className='copy-confirm-dialog voice-permission';
+   dialog.setAttribute('aria-label','마이크 접근 확인');
+   dialog.innerHTML=`
+    <h2>마이크 접근 확인</h2>
+    <p role="status">음성 입력이 차단됐습니다. 마이크 권한을 요청하면 잠시 마이크를 켜서 접근 여부만 확인합니다.</p>
+    <p class="voice-help"></p>
+    <div class="copy-confirm-actions">
+     <button type="button" class="primary-btn">마이크 권한 요청</button>
+     <button type="button" class="secondary-btn">닫기</button>
+    </div>`;
+   const status=dialog.querySelector('[role=status]');
+   const help=dialog.querySelector('.voice-help');
+   const [request,close]=dialog.querySelectorAll('button');
+   const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+   help.textContent=apple
+    ? '요청창이 안 뜨면 기기 설정 → 앱 → 사용 중인 브라우저에서 마이크와 음성 인식 권한을 확인하세요. Chrome에서는 주소창 왼쪽에 마이크 아이콘이 보이면 눌러 이 사이트도 허용하세요.'
+    : '요청창이 안 뜨면 주소창의 사이트 설정에서 마이크를 허용하고 기기 설정에서 브라우저의 마이크 권한을 확인하세요.';
+   const dismiss=()=>dialog.close();
+   close.onclick=dismiss;
+   window.addEventListener('hashchange',dismiss);
+   window.addEventListener('pagehide',dismiss);
+   dialog.onclose=()=>{
+    window.removeEventListener('hashchange',dismiss);
+    window.removeEventListener('pagehide',dismiss);
+    dialog.remove();
+   };
+   if(!navigator.mediaDevices?.getUserMedia){
+    request.hidden=true;
+    status.textContent='이 브라우저에서는 마이크 권한을 직접 요청할 수 없습니다. '+fallback;
+   }
+   request.onclick=async()=>{
+    request.disabled=true;
+    status.textContent='브라우저에서 마이크 접근을 허용해 주세요.';
+    try{
+     const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+     // Release even when the dialog closed while the permission prompt was open.
+     stream.getTracks().forEach(track=>track.stop());
+     if(!dialog.open)return;
+     status.textContent='마이크 접근을 확인했습니다. 음성 인식 권한은 별도로 요청될 수 있습니다.';
+     help.textContent='계속 차단되면 기기의 음성 인식 권한을 확인하거나 키보드 받아쓰기를 사용하세요.';
+     request.textContent='음성 입력 다시 시도';
+     request.onclick=()=>{
+      dialog.close();
+      if(editor.isConnected&&editor.getClientRects().length)begin();
+     };
+    }catch(error){
+     if(!dialog.open)return;
+     status.textContent=error.name==='NotFoundError'?'연결된 마이크를 찾을 수 없습니다.':
+      error.name==='NotSupportedError'?'이 브라우저는 마이크 요청을 지원하지 않습니다. '+fallback:
+      error.name==='NotReadableError'?'마이크가 사용 중입니다. 다른 앱을 확인하세요.':
+      '마이크에 접근할 수 없습니다. 설정을 확인하고 다시 요청하세요.';
+     request.textContent='권한 다시 요청';
+    }finally{request.disabled=false;}
+   };
+   document.body.append(dialog);
+   dialog.showModal();
   }
   function offerBrowser(target,reason){
    display(false,reason+' '+fallback);
@@ -152,7 +213,8 @@
      s.latest=join(results);s.changed=true;s.write(s.latest);
     };
     engine.onerror=e=>{
-     if(!browserMode&&['language-not-supported','service-not-allowed'].includes(e.error))unavailable();
+     if(e.error==='not-allowed'||(browserMode&&e.error==='service-not-allowed'))permissionHelp(s);
+     else if(!browserMode&&['language-not-supported','service-not-allowed'].includes(e.error))unavailable();
      else finish(s,errors[e.error]||'음성 입력이 중단됐습니다. '+fallback);
     };
     engine.onend=()=>finish(s,s.final?'입력 내용을 확인하세요.':errors['no-speech']);
@@ -160,7 +222,7 @@
     s.timer=setTimeout(()=>finish(s,'마이크 권한을 확인해 주세요.'),30000);
     engine.start();
     }catch(error){
-    if(error.name==='NotAllowedError')finish(s,errors['not-allowed']);
+    if(error.name==='NotAllowedError'||error.name==='SecurityError')permissionHelp(s);
     else if(browserMode)finish(s,fallback);
     else unavailable();
    }
