@@ -51,10 +51,15 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
    await row.press('F2');
    assert.equal(await menu.isVisible(),false);
    assert.equal(await number.isVisible(),false);
-   assert.equal(await checkbox.isVisible(),true);
+   assert.equal(await checkbox.isVisible(),false);
    const field=page.locator('.todo-inline-input-row textarea');
    await field.waitFor();
    const width=(await field.boundingBox()).width;
+   await checkbox.evaluate(el=>el.style.setProperty('display','block','important'));
+   const withCheck=(await field.boundingBox()).width;
+   await checkbox.evaluate(el=>el.style.removeProperty('display'));
+   assert.ok(width>withCheck);
+   console.log('width gained',viewport.width,width-withCheck);
    await number.evaluate(el=>el.style.setProperty('display','block','important'));
    const numberedWidth=(await field.boundingBox()).width;
    assert.ok(numberedWidth<width);
@@ -85,9 +90,14 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
    await page.locator('.composer-close').click();
    await menu.waitFor();
    await number.waitFor();
+   await checkbox.waitFor();
+   assert.equal(await checkbox.isChecked(),false);
    assert.equal(await number.innerText(),initialNumber);
  }
+ await Promise.all([page.waitForResponse(r=>r.url().includes('/api/worklogs/')&&r.request().method()==='PUT'),checkbox.check()]);
+ await card.locator('.todo-item.completed').first().waitFor();
  await row.press('F2');
+ assert.equal(await checkbox.isVisible(),false);
  await page.click('.todo-add-trigger');
  await upload('.todo-inline-add-menu [data-icon="upload"]','수정.txt');
  const changed=await page.inputValue('.todo-inline-input-row textarea');
@@ -99,6 +109,8 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
  await menu.waitFor();
  await number.waitFor();
  assert.equal(await number.innerText(),initialNumber);
+ await checkbox.waitFor();
+ assert.equal(await checkbox.isChecked(),true);
  await card.locator('[data-worklog-field="todo"] .worklog-field-add').click();
  await page.locator('.section-entry-dialog textarea').fill('신규 업무 ');
  await page.screenshot({path:path.join(out,'quick-entry.png')});
@@ -112,6 +124,13 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
  await page.locator('.section-entry-dialog').waitFor({state:'hidden'});
  await page.reload();
  await row.waitFor();
+ assert.equal(await checkbox.isChecked(),true);
+ await row.press('F2');
+ assert.equal(await checkbox.isVisible(),false);
+ assert.equal(await card.locator('[data-worklog-field="todo"] input[type=checkbox]').nth(1).isVisible(),true);
+ await page.keyboard.press('Escape');
+ await checkbox.waitFor();
+ assert.equal(await checkbox.isChecked(),true);
  assert.equal(await card.locator('a.reference-link').count(),4);
  await page.goto(base+'/#files');
  await page.locator('#file-list').getByText('신규.txt',{exact:true}).first().waitFor();
