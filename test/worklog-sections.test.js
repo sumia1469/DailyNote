@@ -11,6 +11,8 @@ test('plain text and item metadata round trip preserves checks, references and c
 });
 
 test('derive hierarchical item numbers from the current sibling positions', () => {
+ assert.equal(sections.itemNumber([1]), '');
+ sections.setNumberingStyle('decimal');
  assert.equal(sections.itemNumber([1]), '1.');
  assert.equal(sections.itemNumber([2, 1]), '2.1.');
  assert.equal(sections.itemNumber([2, 1, 3]), '2.1.3.');
@@ -31,7 +33,7 @@ test('hide legacy list markers without losing meaningful numeric text', () => {
 test('format alternate number styles and roll over alphabets', () => {
  const path = [2, 3, 4];
  const expected = {
-  mixed: '4)', arabic: '4.', hangul: '라.', jamo: 'ㄹ.',
+  greek:'δ.',greekUpper:'Δ.',romanLower:'iv.',paren:'4)',mixed: '4)', arabic: '4.', hangul: '라.', jamo: 'ㄹ.',
   upper: 'D.', lower: 'd.', roman: 'IV.', dot: '•',
   circle: '○', square: '■', none: ''
  };
@@ -43,5 +45,5 @@ test('format alternate number styles and roll over alphabets', () => {
  assert.equal(sections.itemNumber([15], 'hangul'), '가가.');
  assert.equal(sections.itemNumber([15], 'jamo'), 'ㄱㄱ.');
  assert.equal(sections.itemNumber([49], 'roman'), 'XLIX.');
- assert.equal(sections.setNumberingStyle('invalid'), 'decimal');
+ assert.equal(sections.setNumberingStyle('invalid'), 'none');
 });

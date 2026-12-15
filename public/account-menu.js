@@ -1,7 +1,8 @@
 (function(){
   const opener=document.getElementById('account-settings-open'),trigger=document.getElementById('profile-open');
   if(!opener||!trigger)return;
-  const sections = window.WorklogSections;
+  const sections = document.getElementById('worklog-section') && window.WorklogSections;
+  let preference='site';
   const settings=UIShell.settingsMenu({opener,id:'account-settings-dialog',canOpen:()=>Boolean(user),beforeOpen:()=>{document.getElementById('change-password-link').href='/change-password.html?returnTo='+encodeURIComponent(location.pathname+location.hash);},links:[
     {label:'시작하기 · 시작 가이드',href:'onboarding.html',icon:'journal'},
     {label:'바로가기 만들기',href:'local-start.html',icon:'download'},
@@ -34,7 +35,7 @@
         </div>
         <div class="form-field">
           <label for="todo-numbering-style">TODO·익일 계획 표시 형식</label>
-          <select id="todo-numbering-style"></select>
+          <select id="todo-numbering-style"><option value="site">관리자 설정 따르기</option></select>
         </div>
         <p class="dialog-error" role="alert"></p>
         <div class="journal-dialog-actions">
@@ -52,7 +53,8 @@
       event.preventDefault();
       if (!user || numberingLink.hidden) return;
       settings.close(false);
-      select.value = sections.numberingStyle;
+      select.options[0].textContent='관리자 설정 따르기 · '+(sections.numberingModes.find(([mode])=>mode===user.todoNumbering)?.[1]||'없음');
+      select.value = preference;
       status.textContent = '';
       numbering.showModal();
       select.focus();
@@ -69,12 +71,14 @@
         return;
       }
       try {
-        localStorage.setItem(numberingKey(), select.value);
+        if(select.value==='site')localStorage.removeItem(numberingKey());
+        else localStorage.setItem(numberingKey(), select.value);
       } catch {
         status.textContent = '이 브라우저에 표시 형식을 저장할 수 없습니다.';
         return;
       }
-      sections.setNumberingStyle(select.value);
+      preference=select.value;
+      sections.setNumberingStyle(preference==='site'?user.todoNumbering:preference);
       renderWorklogs(currentWorklogs);
       numbering.close();
     });
@@ -87,7 +91,8 @@
       numberingLink.hidden = user.permissions?.worklogRead === false;
       let stored;
       try { stored = localStorage.getItem(numberingKey()); } catch {}
-      sections.setNumberingStyle(stored);
+      preference=sections.numberingModes.some(([mode])=>mode===stored)?stored:'site';
+      sections.setNumberingStyle(preference==='site'?user.todoNumbering:preference);
     }
   }
   function lock(value){busy=value;dialog.querySelectorAll('button,input').forEach(node=>node.disabled=value);$('profile-save').textContent=value?'저장 중…':'저장';}

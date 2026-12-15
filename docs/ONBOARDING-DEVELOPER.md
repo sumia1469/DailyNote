@@ -413,3 +413,8 @@ Node.js 설치 없이 포함된 runtime/node.exe를 사용하는 Windows x64 압
 ## 투두 파일 참조
 
 references.js의 addFileChoices와 updateFileChoices를 일지 편집 메뉴와 행 편집 메뉴에서 공유합니다. fileRead는 기존 파일 선택, fileRead와 fileUpload는 신규 등록을 허용합니다. FileTransfer.upload와 sendFileChunk가 /api/upload 전송을 마치면 파일 ID로 참조를 삽입하고 loadFiles로 목록을 갱신합니다. 별도 파일 복제나 일지 저장 시 재전송은 없습니다. node scripts/verify-file-references.cjs로 등록·수정·재시도·권한을 확인합니다.
+
+
+## 일일리스트 표시 관리
+
+공통 설정은 site_settings.values.todoNumbering에 저장합니다. GET /api/settings에서 기본값 none을 제공하며 PUT /api/admin/settings는 appearance 권한과 WorklogSections.numberingModes 목록을 검사합니다. 로그인 시 공통 설정을 읽은 뒤 계정별 브라우저 설정을 우선 적용합니다. 관리자 설정 따르기는 개인 키를 삭제합니다. 보고서 형식과 일지 본문은 변경하지 않습니다.

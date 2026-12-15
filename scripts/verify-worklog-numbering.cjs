@@ -69,6 +69,8 @@ async function verify() {
     }
 
     await login(user.username);
+    assert.deepEqual(await numbers.allTextContents(), []);
+    await selectStyle('decimal');
     assert.deepEqual(await numbers.allTextContents(), ['1.', '1.1.', '1.1.1.', '2.', '3.']);
     assert.deepEqual(await names.allTextContents(), ['메인', '자식', '손자', '두 번째', '세 번째']);
     assert.deepEqual(await field('nextDayPlan').locator('.worklog-item-number').allTextContents(), ['1.']);
@@ -76,6 +78,10 @@ async function verify() {
     assert.equal(await field('memo').locator('.worklog-item-number').count(), 0);
 
     const modes = {
+      greek:['α.','α.','α.','β.','γ.'],
+      greekUpper:['Α.','Α.','Α.','Β.','Γ.'],
+      paren:['1)','1)','1)','2)','3)'],
+      romanLower:['i.','i.','i.','ii.','iii.'],
       mixed: ['1.', '1-1.', '1)', '2.', '3.'],
       arabic: ['1.', '1.', '1.', '2.', '3.'],
       hangul: ['가.', '가.', '가.', '나.', '다.'],
@@ -152,7 +158,7 @@ async function verify() {
     await page.locator('#account-settings-open').click();
     await page.getByRole('menuitem', {name:'로그아웃', exact:true}).click();
     await login(secondUser.username);
-    assert.deepEqual(await numbers.allTextContents(), ['1.']);
+    assert.deepEqual(await numbers.allTextContents(), []);
     assert.deepEqual(errors, []);
     console.log('PASS: numbering modes, legacy display, reorder, add, indent, delete, mobile, reload and account isolation.');
   } finally {

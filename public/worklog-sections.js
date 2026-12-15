@@ -1,19 +1,25 @@
 (function(root){
  const numberingModes = [
+  ['none', '없음'],
+  ['arabic', '아라비아 숫자 (1. / 2. / 3.)'],
+  ['paren', '숫자와 괄호 · 1) 2) 3)'],
   ['decimal', '계층 번호 (1. / 1.1. / 1.1.1.)'],
   ['mixed', '혼합 번호 · 1. / 1-1. / 1)'],
-  ['arabic', '아라비아 숫자 (1. / 2. / 3.)'],
+  ['roman', '로마 숫자 (I. / II. / III.)'],
+  ['romanLower', '로마 소문자 (i. / ii. / iii.)'],
+  ['greek', '그리스 문자 (α. / β. / γ.)'],
+  ['greekUpper', '그리스 대문자 (Α. / Β. / Γ.)'],
   ['hangul', '한글 가나다 (가. / 나. / 다.)'],
   ['jamo', '한글 자음 (ㄱ. / ㄴ. / ㄷ.)'],
   ['upper', '영문 대문자 (A. / B. / C.)'],
   ['lower', '영문 소문자 (a. / b. / c.)'],
-  ['roman', '로마 숫자 (I. / II. / III.)'],
   ['dot', '점 (•)'],
   ['circle', '빈 원 (○)'],
-  ['square', '네모 (■)'],
-  ['none', '번호 없음']
+  ['square', '네모 (■)']
  ];
  const alphabets = {
+  greek: 'αβγδεζηθικλμνξοπρστυφχψω',
+  greekUpper: 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ',
   hangul: '가나다라마바사아자차카타파하',
   jamo: 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ',
   upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
@@ -25,10 +31,10 @@
   [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'],
   [5, 'V'], [4, 'IV'], [1, 'I']
  ];
- let numberingStyle = 'decimal';
+ let numberingStyle = 'none';
 
  function setNumberingStyle(style) {
-  numberingStyle = numberingModes.some(([value]) => value === style) ? style : 'decimal';
+  numberingStyle = numberingModes.some(([value]) => value === style) ? style : 'none';
   return numberingStyle;
  }
 
@@ -51,11 +57,13 @@
   return label;
  }
 
- function itemNumber(path, style = 'decimal') {
+ function itemNumber(path, style = numberingStyle) {
   const index = path.at(-1);
   if (style === 'none') return '';
   if (Object.hasOwn(bullets, style)) return bullets[style];
   if (Object.hasOwn(alphabets, style)) return letters(index, alphabets[style]) + '.';
+  if (style === 'paren') return index + ')';
+  if (style === 'romanLower') return roman(index).toLowerCase() + '.';
   if (style === 'roman') return roman(index) + '.';
   if (style === 'arabic') return index + '.';
   if (style === 'mixed') {

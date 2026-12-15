@@ -52,7 +52,9 @@ function showLoginScreen() {
 }
 
 async function showMainScreen() {
-  const response = await authFetch('/api/auth/me');
+  const owner=token;
+  const [response,screen]=await Promise.all([authFetch('/api/auth/me'),window.SiteSettings.ready]);
+  if(!owner||token!==owner)return false;
   if (!response.ok) return false;
   const user = await response.json();
   if (user.mustChangePassword) {
@@ -76,7 +78,7 @@ async function showMainScreen() {
   document.getElementById('open-worklog-btn').hidden=!canUse('worklogCreate');
   document.getElementById('duplicate-worklog-btn').hidden=true;
   updateCopyButton();
-  window.AppShell?.configure(user);
+  window.AppShell?.configure({...user,todoNumbering:screen.todoNumbering});
   return true;
 }
 

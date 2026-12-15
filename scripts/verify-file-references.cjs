@@ -4,6 +4,7 @@ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'reference-qa-'));process.env.DAT
 const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),handler=require('../src/server');let browser,server;
 (async()=>{
  const password=crypto.randomBytes(24).toString('hex');const user=await ds.insert('users',{...makeUserRecord('참조검토',password),role:'member'});const other=await ds.insert('users',makeUserRecord('다른사용자',password));
+ await ds.insert('site_settings',{values:{todoNumbering:'decimal'}});
  const now=new Date().toISOString();
  const file=await ds.insert('files',{userId:user.id,originalName:'참조 파일.txt',storedName:'reference.txt',mimeType:'text/plain',sizeBytes:12,uploadedAt:now});await ds.insert('files',{userId:other.id,originalName:'남의 비밀 파일',storedName:'private.txt',uploadedAt:now});
  server=http.createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
