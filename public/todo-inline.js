@@ -8,6 +8,7 @@
    const card=row.closest('.worklog-card');
    if(document.querySelector('[data-todo-saving],[data-todo-editing]'))return;
    card.dataset.todoEditing='true';
+   row.classList.add('is-inline-editing');
    const controls=Array.from(document.querySelectorAll('.worklog-card button,.worklog-card input,#duplicate-worklog-btn,#open-worklog-btn,#filter-btn,#reset-filter-btn,#filter-date,#open-search-btn,#worklog-search-submit,#worklog-search-nav button')).map(element=>({element,disabled:element.disabled}));
    controls.forEach(({element})=>element.disabled=true);
    const editor=document.createElement('div');editor.className='todo-inline-editor';
@@ -21,6 +22,10 @@
    const addMenu=document.createElement('dialog');addMenu.dataset.uiBound='true';addMenu.className='todo-inline-add-menu';addMenu.id='todo-add-menu-'+(++menuId);addMenu.setAttribute('role','menu');addMenu.hidden=true;plus.setAttribute('aria-controls',addMenu.id);
    function hideMenu(){if(addMenu.open)addMenu.close();addMenu.hidden=true;plus.setAttribute('aria-expanded','false');}
    for(const [kind,label] of [['sibling','같은 단계 추가'],['child','하위 항목 추가']]){const choice=document.createElement('button');choice.type='button';choice.setAttribute('role','menuitem');choice.textContent=label;choice.addEventListener('click',()=>{hideMenu();addDraft(kind);});addMenu.append(choice);}
+   const [sibling,child]=addMenu.children;
+   sibling.dataset.icon='plus';
+   child.dataset.icon='indent';
+   AppIcons.render(addMenu);
    let activeField=input;
    editor.addEventListener('focusin',event=>{
     if(event.target.tagName==='TEXTAREA')activeField=event.target;
@@ -39,7 +44,7 @@
    const hint=document.createElement('small');hint.textContent='Enter는 현재 항목 안 줄바꿈 · Ctrl/⌘+Enter 저장 · Esc 취소. 새 항목은 추가 버튼을 누르세요.';
    actions.append(save,cancel);editor.append(inputRow,drafts,actions,hint,message);text.hidden=true;row.append(editor);
    let saving=false;
-   function close(){hideMenu();document.removeEventListener('pointerdown',outside);editor.remove();text.hidden=false;delete card.dataset.todoEditing;delete card.dataset.todoSaving;controls.forEach(({element,disabled})=>element.disabled=disabled);if(text.isConnected)text.focus({preventScroll:true});}
+   function close(){hideMenu();document.removeEventListener('pointerdown',outside);editor.remove();row.classList.remove('is-inline-editing');text.hidden=false;delete card.dataset.todoEditing;delete card.dataset.todoSaving;controls.forEach(({element,disabled})=>element.disabled=disabled);if(text.isConnected)text.focus({preventScroll:true});}
    async function submit(){
     if(saving)return;
     const value=input.value.trim();
