@@ -173,3 +173,12 @@ dialog.editor-add-dialog button:is(:hover,:focus-visible) {background:rgba(128,1
 .voice-wave i:nth-child(3) {height:22px;animation-delay:-.46s}
 @keyframes voice-pulse {from{transform:scaleY(.35)}to{transform:scaleY(1)}}
 @media(prefers-reduced-motion:reduce){.voice-wave i{animation:none}}
+
+/* The composer provides the only frame while editing, including dark hover. */
+body .worklog-card .todo-item.is-inline-editing {
+ padding:0;
+ border:0;
+ background:transparent !important;
+ box-shadow:none;
+ cursor:default;
+}

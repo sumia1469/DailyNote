@@ -9,7 +9,8 @@
  function normalize(text){
   return terms.reduce((value,[pattern,term])=>value.replace(pattern,term),text);
  }
- const fallback='기기 내 한국어 인식을 사용할 수 없습니다. 키보드의 받아쓰기 기능을 확인해 주세요.';
+ const fallback='키보드의 마이크로 받아쓰기 하세요. iPhone은 키보드 오른쪽 아래에 있습니다.';
+ const allowBrowser=location.origin==='https://dailynote-rose.vercel.app';
  const errors={
   'not-allowed':'마이크 접근이 거부됐습니다. 브라우저의 마이크 권한을 확인해 주세요.',
   'service-not-allowed':fallback,
@@ -72,13 +73,28 @@
    s.timer=setTimeout(()=>finish(s,'음성 입력을 종료했습니다.'),3000);
    try{s.engine.stop();}catch{finish(s,'음성 입력을 종료했습니다.');}
   }
-  async function begin(){
+  function offerBrowser(target,reason){
+   display(false,reason+' '+fallback);
+   if(!allowBrowser){target.focus();return;}
+   const consent=document.createElement('button');
+   consent.type='button';
+   consent.className='voice-undo';
+   consent.textContent='동의하고 한 번 사용';
+   consent.onclick=()=>begin(true);
+   note.append(document.createElement('br'),'브라우저 음성 인식은 음성을 외부 서버로 보낼 수 있습니다. ',consent);
+  }
+  async function begin(browserMode=false){
    if(input.disabled||save.disabled||session)return;
    const target=editor.contains(field)?field:input;
    if(target.disabled||target.readOnly)return;
    const API=window.SpeechRecognition||window.webkitSpeechRecognition;
-   if(!window.isSecureContext||!API||typeof API.available!=='function'||!('processLocally' in API.prototype)){
-    display(false,fallback);target.focus();return;
+   if(!window.isSecureContext||!API){
+    display(false,'이 브라우저에서는 앱 마이크를 사용할 수 없습니다. '+fallback);
+    target.focus();return;
+   }
+   if(browserMode&&!allowBrowser)return;
+   if(!browserMode&&(typeof API.available!=='function'||!('processLocally' in API.prototype))){
+    offerBrowser(target,'기기 내 인식을 지원하지 않습니다.');return;
    }
    const original=target.value,start=target.selectionStart,end=target.selectionEnd;
    const before=original.slice(0,start),after=original.slice(end);
@@ -104,25 +120,29 @@
     if(!target.isConnected||!editor.getClientRects().length)interrupt();
    });
    s.observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});
-   s.timer=setTimeout(()=>finish(s,'기기 내 인식 확인 시간이 초과됐습니다.'),10000);
-   try{
-    // Fail closed. Never request cloud recognition or download language data.
-    const options={langs:['ko-KR'],processLocally:true,quality:'dictation'};
-    const availability=await API.available(options);
+   function unavailable(){
     if(session!==s)return;
-    clearTimeout(s.timer);
-    if(availability!=='available'){
-     finish(s,availability==='downloadable'?'기기에 한국어 음성 인식 팩이 필요합니다. 브라우저 설정을 확인하세요.':fallback);
-     target.focus();return;
+    finish(s,'');
+    offerBrowser(target,'기기 내 한국어 인식을 사용할 수 없습니다.');
+   }
+   try{
+    if(!browserMode){
+     s.timer=setTimeout(unavailable,10000);
+     const availability=await API.available({langs:['ko-KR'],processLocally:true});
+     if(session!==s)return;
+     clearTimeout(s.timer);
+     if(availability!=='available'){unavailable();return;}
     }
     const engine=s.engine=new API();
-    engine.lang='ko-KR';engine.processLocally=true;
-    if(engine.processLocally!==true){finish(s,fallback);return;}
-    if('quality' in engine)engine.quality='dictation';
-    engine.continuous=true;engine.interimResults=true;
+    engine.lang='ko-KR';
+    if(!browserMode){
+     engine.processLocally=true;
+     if(engine.processLocally!==true){unavailable();return;}
+    }
+    engine.continuous=!browserMode;engine.interimResults=true;
     engine.onstart=()=>{
      if(session!==s)return;
-     clearTimeout(s.timer);s.started=true;note.textContent='듣고 있어요 · 기기 내 처리';
+     clearTimeout(s.timer);s.started=true;note.textContent=browserMode?'듣고 있어요 · 브라우저 인식':'듣고 있어요 · 기기 내 처리';
     };
     engine.onresult=event=>{
      if(session!==s)return;
@@ -131,12 +151,19 @@
      s.final=join(results.filter(r=>r.isFinal));
      s.latest=join(results);s.changed=true;s.write(s.latest);
     };
-    engine.onerror=e=>finish(s,errors[e.error]||'음성 입력이 중단됐습니다. 다시 시도해 주세요.');
+    engine.onerror=e=>{
+     if(!browserMode&&['language-not-supported','service-not-allowed'].includes(e.error))unavailable();
+     else finish(s,errors[e.error]||'음성 입력이 중단됐습니다. '+fallback);
+    };
     engine.onend=()=>finish(s,s.final?'입력 내용을 확인하세요.':errors['no-speech']);
     note.textContent='마이크를 준비하고 있습니다…';
     s.timer=setTimeout(()=>finish(s,'마이크 권한을 확인해 주세요.'),30000);
     engine.start();
-   }catch{finish(s,fallback);}
+    }catch(error){
+    if(error.name==='NotAllowedError')finish(s,errors['not-allowed']);
+    else if(browserMode)finish(s,fallback);
+    else unavailable();
+   }
   }
   mic.addEventListener('click',()=>session?stop():begin());
   return {stop,cancel:cancelInput};
