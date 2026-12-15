@@ -25,13 +25,20 @@ test('calendar CRUD, persistence, own records, per-module rights and validation'
  await ds.insert('work_logs',{userId:member.id,workDate:'2026-10-01',todo:[{task:'할 일',checked:false}]});await ds.insert('work_logs',{userId:other.id,workDate:'2026-10-01',todo:[{task:'비공개'}]});
  await ds.insert('memos',{userId:member.id,title:'메모',text:'메모 내용',html:'<b>비공개 첨부</b>',attachments:[{data:'private'}],createdAt:'2026-09-30T15:30:00Z'});await ds.insert('memos',{userId:other.id,createdAt:'2026-10-01T10:00:00Z'});
  await ds.insert('files',{userId:member.id,originalName:'자료.txt',uploadedAt:'2026-09-30T16:00:00Z',storedName:'private'});await ds.insert('files',{userId:member.id,originalName:'업로드중.txt',status:'uploading',uploadedAt:'2026-10-01T09:00:00Z'});await ds.insert('files',{userId:other.id,uploadedAt:'2026-10-01T09:00:00Z'});
+ const timeline='/api/calendar?start=2026-12-01&end=2026-12-05&timeline=list';
+ const linked=(await request('GET',timeline,null,token)).data;
+ assert.deepEqual(Object.keys(linked),['events']);
+ assert.deepEqual(linked.events.map(e=>e.id),[id]);
+ assert.deepEqual((await request('GET',timeline,null,otherToken)).data.events,[]);
+ assert.deepEqual((await request('GET',timeline.replace('=list','=day'),null,token)).data.events,[]);
  let result=(await request('GET',query,null,token)).data;assert.equal(result.worklogs.length,1);assert.equal(result.memos.length,1);assert.equal(result.files.length,1);assert.equal(result.memos[0].date,'2026-10-01');assert.equal('attachments' in result.memos[0],false);assert.equal('storedName' in result.files[0],false);
  await ds.update('users',member.id,{permissions:{worklogRead:false,memoRead:false,fileRead:false}});result=(await request('GET',query,null,token)).data;assert.equal(result.events.length,1);for(const key of ['worklogs','memos','files'])assert.equal(result[key].length,0);
+ assert.deepEqual((await request('GET',timeline,null,token)).data.events,[]);
  for(const change of [{end:payload.start},{start:'2026-02-30T09:00:00+09:00'},{start:'2026-10-01T24:00:00+09:00'},{title:''},{reminderMinutes:-1},{kind:'dayoff'},{allDay:true,start:'2026-10-03',end:'2026-10-01'},{color:'javascript:'}])assert.equal((await request('POST','/api/calendar',{...payload,...change},token)).status,400);
  for(const q of ['?start=bad&end=2026-10-03','?start=2026-10-03&end=2026-10-01','?start=2026-01-01&end=2028-01-01'])assert.equal((await request('GET','/api/calendar'+q,null,token)).status,400);
  const vacation=await request('POST','/api/calendar',{...payload,allDay:true,kind:'dayoff',start:'2026-09-30',end:'2026-10-02'},token);assert.equal(vacation.status,201);assert.equal((await request('GET',query,null,token)).data.events.length,2);
  assert.equal((await request('PUT','/api/calendar/'+id,{...payload,title:'수정한 회의'},token)).status,200);assert.equal((await request('GET','/api/calendar/'+id,null,token)).data.title,'수정한 회의');
- await ds.update('users',member.id,{permissions:{calendarRead:false,calendarCreate:false,calendarEdit:false,calendarDelete:false}});for(const [method,url] of [['GET',query],['POST','/api/calendar'],['PUT','/api/calendar/'+id],['DELETE','/api/calendar/'+id]])assert.equal((await request(method,url,payload,token)).status,403);
+ await ds.update('users',member.id,{permissions:{calendarRead:false,calendarCreate:false,calendarEdit:false,calendarDelete:false}});for(const [method,url] of [['GET',query],['GET',timeline],['POST','/api/calendar'],['PUT','/api/calendar/'+id],['DELETE','/api/calendar/'+id]])assert.equal((await request(method,url,payload,token)).status,403);
  await ds.update('users',member.id,{permissions:{}});assert.equal((await request('DELETE','/api/calendar/'+id,null,token)).status,200);assert.equal((await request('GET','/api/calendar/'+id,null,token)).status,404);
 });
 
