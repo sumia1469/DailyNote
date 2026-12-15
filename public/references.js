@@ -80,13 +80,88 @@
     if(version!==searchJob||current!==session||!dialog.open||!edit)return;
     results.forEach(result=>{if(result.status==='fulfilled')records.push(...result.value);});edit.searchErrors=results.flatMap((r,i)=>r.status==='rejected'?[' · '+types[kinds[i]].name+' 조회 실패']:[]).join('');list();
   }
+  const upload=document.createElement('button');
+  upload.type='button';
+  upload.id='reference-upload';
+  upload.className='secondary-btn';
+  upload.dataset.icon='upload';
+  upload.textContent='파일 등록 후 참조';
+  const picker=document.createElement('input');
+  picker.type='file';
+  picker.hidden=true;
+  $('search-controls').after(upload,picker);
+  const canUpload=()=>can('files')&&user.permissions?.fileUpload!==false;
+  upload.addEventListener('click',()=>picker.click());
+
+  function setBusy(value){
+    dialog.setAttribute('aria-busy',String(value));
+    for(const control of [upload,$('query'),$('type'),$('close')])control.disabled=value;
+    $('results').inert=value;
+  }
+  picker.addEventListener('change',async()=>{
+    const file=picker.files[0];
+    picker.value='';
+    if(!file||!dialog.open||upload.hidden||upload.disabled||!canUpload())return;
+    const current=edit,owner=session;
+    const valid=()=>dialog.open&&edit===current&&session===owner;
+    ++searchJob;
+    searchController?.abort();
+    setBusy(true);
+    const progress=percent=>{
+      if(valid())$('status').textContent=file.name+' 등록 중 · '+percent+'%';
+    };
+    progress(0);
+    try{
+      const id=await FileTransfer.upload(file,payload=>{
+        if(session!==owner)throw Error('로그인 정보가 변경되었습니다.');
+        return sendFileChunk(payload);
+      },progress);
+      if(session!==owner)return;
+      loadFiles().catch(()=>console.warn('파일 목록 갱신 실패'));
+      if(valid())insert(ReferenceCore.internal('files',id,file.name));
+    }catch(error){
+      if(valid()){
+        if(!records.length)await search();
+        if(valid())$('status').textContent='등록 실패 · '+error.message;
+      }
+    }finally{
+      if(current===edit)setBusy(false);
+    }
+  });
+
+  function addFileChoices(menu,getTarget,dismiss){
+    for(const [label,icon] of [['파일 등록 후 참조','upload'],['기존 파일 참조','files']]){
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=label;
+      button.dataset.icon=icon;
+      button.dataset.reference='file';
+      if(menu.getAttribute('role')==='menu')button.setAttribute('role','menuitem');
+      menu.append(button);
+      window.AppIcons?.render(button);
+      button.addEventListener('click',()=>{
+        const field=getTarget();
+        dismiss();
+        if(!field?.isConnected||!can('files')||field.disabled||field.readOnly)return;
+        open(field,field.selectionStart,field.selectionEnd,'@','files');
+        if(icon==='upload'&&canUpload())picker.click();
+      });
+    }
+  }
+  function updateFileChoices(menu){
+    for(const button of menu.querySelectorAll('[data-reference="file"]')){
+      button.hidden=button.dataset.icon==='upload'?!canUpload():!can('files');
+    }
+  }
   function close(){++searchJob;searchController?.abort();dialog.close();}
   function insert(text){if(!edit||edit.target.value!==edit.value||!edit.target.isConnected||edit.target.disabled||edit.target.readOnly){$('status').textContent='입력 내용이 변경되었습니다. 닫고 다시 참조를 선택해 주세요.';return;}
     const destination=edit.target;destination.setRangeText(text,edit.from,edit.to,'end');close();destination.focus({preventScroll:true});destination.dispatchEvent(new Event('input',{bubbles:true}));
   }
-  function open(target,from,to,kind){if(!user||target.disabled||target.readOnly)return;
+  function open(target,from,to,kind,filter="all"){if(!user||target.disabled||target.readOnly)return;
+    setBusy(false);
+    upload.hidden=kind!=="@"||!canUpload();
     edit={target,from,to,value:target.value};$('title').textContent=kind==='@'?'파일·메모·일정 참조':'URL 링크 추가';$('search-controls').hidden=kind!=='@';$('url-controls').hidden=kind!=='#';$('results').hidden=kind!=='@';$('status').textContent='';$('results').replaceChildren();$('query').value='';$('url').value='';$('label').value='';
-    $('type').replaceChildren(new Option('전체','all'),...Object.entries(types).filter(([k])=>can(k)).map(([k,t])=>new Option(t.name,k)));dialog.showModal();if(kind==='@'){$('query').focus();search();}else $('url').focus();
+    $('type').replaceChildren(new Option('전체','all'),...Object.entries(types).filter(([k])=>can(k)).map(([k,t])=>new Option(t.name,k)));$('type').value=filter;dialog.showModal();if(kind==='@'){$('query').focus();search();}else $('url').focus();
   }
   document.addEventListener('input',event=>{const target=event.target;if(event.isComposing||!['@','#'].includes(event.data)||!(target instanceof HTMLTextAreaElement||target instanceof HTMLInputElement))return;
     if(!(['todo','next-day-plan','memo','remarks'].includes(target.id)||target.closest('.todo-inline-editor')))return;
@@ -94,9 +169,9 @@
   });
   $('query').addEventListener('input',list);$('type').addEventListener('change',list);$('close').addEventListener('click',close);
   $('add-url').addEventListener('click',()=>{try{insert(ReferenceCore.external($('label').value,$('url').value.trim()));}catch(error){$('status').textContent=error.message;}});
-  dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
-  dialog.addEventListener('keydown',event=>{if(event.isComposing||event.target===$('close'))return;if(event.key==='Escape'){event.stopPropagation();return;}if($('search-controls').hidden){if(event.key==='Enter'){event.preventDefault();$('add-url').click();}return;}if(!['ArrowUp','ArrowDown','Enter'].includes(event.key))return;const items=[...$('results').children];if(!items.length)return;event.preventDefault();event.stopPropagation();if(event.key==='Enter')items[active]?.click();else choose((active+(event.key==='ArrowDown'?1:-1)+items.length)%items.length);});
-  dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();});
+  dialog.addEventListener('cancel',event=>{event.preventDefault();if(!upload.disabled)close();});
+  dialog.addEventListener('keydown',event=>{if(upload.disabled||event.target===upload||event.isComposing||event.target===$('close'))return;if(event.key==='Escape'){event.stopPropagation();return;}if($('search-controls').hidden){if(event.key==='Enter'){event.preventDefault();$('add-url').click();}return;}if(!['ArrowUp','ArrowDown','Enter'].includes(event.key))return;const items=[...$('results').children];if(!items.length)return;event.preventDefault();event.stopPropagation();if(event.key==='Enter')items[active]?.click();else choose((active+(event.key==='ArrowDown'?1:-1)+items.length)%items.length);});
+  dialog.addEventListener('click',event=>{if(upload.disabled||event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close();});
   function section(title,text){const heading=document.createElement('h3');heading.textContent=title;const body=document.createElement('div');render(body,text);$('detail-content').append(heading,body);}
   function tree(title,items){const heading=document.createElement('h3');heading.textContent=title;$('detail-content').append(heading);function build(nodes){const list=document.createElement('ul');for(const item of Array.isArray(nodes)?nodes:[]){if(!item)continue;const row=document.createElement('li'),text=document.createElement('span');if(typeof item!=='string')row.append(document.createTextNode(item.checked?'☑ ':'☐ '));render(text,typeof item==='string'?item:item.task||'');row.append(text);if(item.children?.length)row.append(build(item.children));list.append(row);}return list;}$('detail-content').append(build(items));}
   function cancelDetail(){++detailJob;detailController?.abort();$('detail-content').replaceChildren();}
@@ -110,7 +185,7 @@
   }
   document.addEventListener('click',event=>{const image=event.target.closest('#reference-detail-content img');if(image){enlarge(image.src,image.alt);return;}const link=event.target.closest('a.reference-link');if(!link)return;if(document.querySelector('[data-todo-editing],[data-todo-saving]')){event.preventDefault();return;}if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return;const ref=link.hash.match(/^#(files|memos|worklogs)\/([1-9]\d*)$/);if(ref&&link.origin===location.origin&&link.pathname===location.pathname){event.preventDefault();if(ref[1]==='files'){history.replaceState({...history.state,referenceScroll:window.AppShell?.scroll.top??window.scrollY},'',location.href);openFileImage(ref[2],link.hash);}else window.AppShell?.openReference(link.hash);}});
   window.addEventListener('hashchange',()=>{close();disposeImage();});
-  window.References={render,loadDetail,cancelDetail,panel,configure(value){disposeImage();user=value;session++;close();cancelDetail();},reset(){disposeImage();user=null;session++;close();cancelDetail();records=[];edit=null;}};
+  window.References={canReadFiles:()=>can("files"),addFileChoices,updateFileChoices,render,loadDetail,cancelDetail,panel,configure(value){disposeImage();user=value;session++;close();cancelDetail();},reset(){disposeImage();user=null;session++;close();cancelDetail();records=[];edit=null;}};
   window.AppIcons?.render(dialog);
 })();
 

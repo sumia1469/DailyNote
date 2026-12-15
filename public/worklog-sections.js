@@ -86,6 +86,7 @@
    let busy=false;function close(){if(busy)return;delete card.dataset.todoEditing;dialog.close();dialog.remove();if(add.isConnected)add.focus({preventScroll:true});}
    cancel.addEventListener('click',close);dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))close();});
    form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const added=services.parse(input.value);if(!added.length){error.textContent='내용을 입력하세요.';input.focus();return;}busy=true;save.disabled=cancel.disabled=input.disabled=true;card.dataset.todoSaving='true';try{await persist([...model.todo,...added]);busy=false;close();}catch(e){error.textContent=e.message||'등록하지 못했습니다.';}finally{busy=false;delete card.dataset.todoSaving;save.disabled=cancel.disabled=input.disabled=false;}});
+   EditorAddMenu.attachFiles(actions,input);
    dialog.showModal();input.focus();
   });}
   function append(items, parentPath = []) {
