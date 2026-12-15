@@ -67,7 +67,7 @@
   <header class="main-header ui-header">
     <button type="button" class="shell-icon mobile-menu" id="sidebar-open" aria-label="메뉴 열기" aria-expanded="false" aria-controls="app-sidebar" data-icon="menu"></button>
     <div class="main-title ui-title"><h1 id="shell-title">일일리스트</h1><small>DailyNote</small></div>
-    <div class="main-actions ui-actions"><button type="button" id="menu-tools" class="shell-icon" data-icon="more" aria-label="백업·복원 메뉴" aria-haspopup="menu" hidden></button><button id="board-search" type="button" class="shell-icon" data-icon="search" aria-label="게시판 검색" hidden></button><button id="board-more" type="button" class="shell-icon" data-icon="more" aria-label="게시판 메뉴" aria-haspopup="menu" aria-controls="board-menu" aria-expanded="false" hidden></button><button id="board-create" type="button" class="shell-icon" data-icon="plus" aria-label="글 작성" hidden></button>
+    <div class="main-actions ui-actions"><button type="button" id="menu-tools" class="shell-icon" data-icon="more" aria-label="더보기 메뉴" aria-haspopup="menu" hidden></button><button id="board-search" type="button" class="shell-icon" data-icon="search" aria-label="게시판 검색" hidden></button><button id="board-more" type="button" class="shell-icon" data-icon="more" aria-label="게시판 메뉴" aria-haspopup="menu" aria-controls="board-menu" aria-expanded="false" hidden></button><button id="board-create" type="button" class="shell-icon" data-icon="plus" aria-label="글 작성" hidden></button>
       <button type="button" id="open-calendar-search-btn" class="shell-icon" aria-label="캘린더 조회" title="캘린더 조회" data-icon="search" hidden></button>
       <button type="button" id="open-calendar-more-btn" class="shell-icon" aria-label="캘린더 메뉴" title="캘린더 메뉴" data-icon="more" aria-haspopup="menu" aria-expanded="false" hidden></button>
       <button type="button" id="open-calendar-btn" class="shell-icon" aria-label="일정 추가" title="일정 추가" data-icon="plus" hidden></button>
@@ -105,9 +105,6 @@
   </section>
   <!-- 업무일지 UI -->
   <section id="worklog-section" class="worklog-section">
-    <div class="worklog-report-toolbar">
-      <button type="button" id="worklog-report-open" class="secondary-btn" aria-haspopup="dialog" aria-controls="worklog-report-dialog" hidden>주간·월간 보고서</button>
-    </div>
     <button type="button" id="duplicate-worklog-btn" hidden disabled>선택 일지 복제</button>
     <div id="worklog-search-nav" class="worklog-search-nav" hidden><span id="worklog-search-count" role="status" aria-live="polite"></span><button type="button" id="worklog-search-prev" aria-label="이전 검색 결과" title="이전 검색 결과">↑</button><button type="button" id="worklog-search-next" aria-label="다음 검색 결과" title="다음 검색 결과">↓</button><button type="button" id="worklog-search-clear" aria-label="검색 해제" title="검색 해제">×</button></div>
     <p id="active-filter" class="active-filter" hidden></p>
@@ -331,6 +328,7 @@
 <script src="loading.js"></script>
 <script src="list-editor.js"></script>
 <script src="todo-tree.js"></script>
+<script src="todo-dictation.js"></script>
 <script src="todo-inline.js"></script>
   <script src="todo-drag.js"></script>
 <script src="todo-menu.js"></script>

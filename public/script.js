@@ -71,7 +71,6 @@ async function showMainScreen() {
   document.getElementById('upload-form').hidden=!canUse('fileUpload');
   document.querySelector('.search-panel').hidden=!canUse('worklogRead');
   document.getElementById('worklog-list').hidden=!canUse('worklogRead');
-  document.getElementById('worklog-report-open').hidden = !canUse('worklogRead');
   document.getElementById('file-list').hidden=!canUse('fileRead');
   if(!canUse('worklogRead')){currentWorklogs=[];selectedWorklogIds.clear();document.getElementById('worklog-list').replaceChildren();}
   if(!canUse('fileRead'))document.getElementById('file-list').replaceChildren();

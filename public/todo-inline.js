@@ -1,5 +1,44 @@
 (function(){
  let menuId=0;
+ function composer(editor,input,actions,save,cancel,verb){
+  editor.classList.add('todo-composer');
+  const top=document.createElement('div');
+  top.className='composer-top';
+  const caption=document.createElement('span');
+  caption.textContent=input.getAttribute('aria-label');
+  cancel.type='button';
+  cancel.className='composer-close';
+  cancel.title=verb==='등록'?'등록 취소':'수정 취소';
+  cancel.setAttribute('aria-label','취소');
+  cancel.append(AppIcons.make('close'));
+  top.append(caption,cancel);
+  editor.prepend(top);
+  actions.classList.add('composer-actions');
+  save.className='composer-send';
+  save.title=verb+' (Ctrl/⌘ + Enter)';
+  save.setAttribute('aria-label',verb);
+  save.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>';
+  actions.append(save);
+  function fit(){
+   input.style.height='auto';
+   input.style.height=Math.min(input.scrollHeight+2,Math.max(96,Math.min(240,innerHeight*.32)))+'px';
+  }
+  input.addEventListener('input',fit);
+  requestAnimationFrame(fit);
+  return window.TodoDictation?.attach(editor,input,actions,save,cancel);
+ }
+ function discard(changed){
+  return !changed||window.confirm('작성 중인 내용을 버릴까요?');
+ }
+ function positionMenu(menu,button){
+  const r=button.getBoundingClientRect(), view=window.visualViewport;
+  const top=(view?.offsetTop||0)+10, bottom=top+(view?.height||innerHeight)-20;
+  menu.style.maxHeight=Math.max(44,bottom-top)+'px';
+  const height=menu.offsetHeight;
+  const y=r.top-height-6>=top?r.top-height-6:r.bottom+6;
+  menu.style.left=Math.max(10,Math.min(innerWidth-menu.offsetWidth-10,r.left))+'px';
+  menu.style.top=Math.max(top,Math.min(bottom-height,y))+'px';
+ }
  function attach(row,text,todo,onSave,items,title='TODO'){
   text.classList.add('todo-text-btn');
   text.title='더블클릭 또는 두 번 탭으로 '+title+' 수정';
@@ -30,35 +69,52 @@
    editor.addEventListener('focusin',event=>{
     if(event.target.tagName==='TEXTAREA')activeField=event.target;
    });
-   References.addFileChoices(addMenu,()=>activeField.isConnected?activeField:input,hideMenu);
-   References.updateFileChoices(addMenu);
-   plus.setAttribute('aria-description','항목 추가 및 파일 참조');
-   plus.addEventListener('click',()=>{if(!addMenu.hidden){hideMenu();return;}addMenu.hidden=false;plus.setAttribute('aria-expanded','true');addMenu.showModal();const r=plus.getBoundingClientRect();addMenu.style.left=Math.max(12,Math.min(innerWidth-addMenu.offsetWidth-12,r.right-addMenu.offsetWidth))+'px';addMenu.style.top=Math.max(12,Math.min(innerHeight-addMenu.offsetHeight-12,r.bottom+6))+'px';addMenu.querySelector('button').focus();});
+   window.References?.addFileChoices?.(addMenu,()=>activeField.isConnected?activeField:input,hideMenu);
+   window.References?.updateFileChoices?.(addMenu);
+   plus.setAttribute('aria-label','항목 추가 및 파일 참조');
+   plus.replaceChildren(AppIcons.make('plus'));
+   plus.addEventListener('click',()=>{
+    addMenu.hidden=false;
+    plus.setAttribute('aria-expanded','true');
+    addMenu.showModal();
+    positionMenu(addMenu,plus);
+    addMenu.querySelector('button').focus({preventScroll:true});
+   });
    addMenu.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();hideMenu();plus.focus();}else if(['ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();const choices=[...addMenu.querySelectorAll('button:not([hidden])')];choices[(choices.indexOf(document.activeElement)+(event.key==='ArrowDown'?1:-1)+choices.length)%choices.length].focus();}});
    addMenu.addEventListener('cancel',event=>{event.preventDefault();hideMenu();plus.focus();});
-   function outside(event){if(!addMenu.open)return;const r=addMenu.getBoundingClientRect();if(!inputRow.contains(event.target)||(addMenu.open&&event.target===addMenu&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))){hideMenu();plus.focus({preventScroll:true});}}document.addEventListener('pointerdown',outside);
-   inputRow.append(input,plus,addMenu);
-   const save=document.createElement('button');save.type='button';save.className='primary-btn';save.textContent='저장';
-   const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary-btn';cancel.textContent='취소';
+   addMenu.addEventListener('click',event=>{
+    if(event.target!==addMenu)return;
+    const r=addMenu.getBoundingClientRect();
+    if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)hideMenu();
+   });
+   inputRow.append(input);
+   actions.append(plus);
+   const save=document.createElement('button');save.type='button';
+   const cancel=document.createElement('button');
    const message=document.createElement('p');message.className='todo-inline-message';message.setAttribute('role','status');message.setAttribute('aria-live','polite');
-   const hint=document.createElement('small');hint.textContent='Enter는 현재 항목 안 줄바꿈 · Ctrl/⌘+Enter 저장 · Esc 취소. 새 항목은 추가 버튼을 누르세요.';
-   actions.append(save,cancel);editor.append(inputRow,drafts,actions,hint,message);text.hidden=true;row.append(editor);
+   editor.append(inputRow,drafts,message,actions,addMenu);
+   const voice=composer(editor,input,actions,save,cancel,'저장');
+   text.hidden=true;row.append(editor);
+   function requestClose(){
+    voice?.cancel();
+    if(!saving&&discard(input.value!==(todo.task||'')||additions.some(a=>a.field.value.trim())))close();
+   }
    let saving=false;
-   function close(){hideMenu();document.removeEventListener('pointerdown',outside);editor.remove();row.classList.remove('is-inline-editing');text.hidden=false;delete card.dataset.todoEditing;delete card.dataset.todoSaving;controls.forEach(({element,disabled})=>element.disabled=disabled);if(text.isConnected)text.focus({preventScroll:true});}
+   function close(){hideMenu();editor.remove();row.classList.remove('is-inline-editing');text.hidden=false;delete card.dataset.todoEditing;delete card.dataset.todoSaving;controls.forEach(({element,disabled})=>element.disabled=disabled);if(text.isConnected)text.focus({preventScroll:true});}
    async function submit(){
-    if(saving)return;
+    if(saving||editor.dataset.dictating)return;
     const value=input.value.trim();
     if(!value){message.textContent=title+' 내용을 입력하세요.';input.focus();return;}
     if(additions.some(a=>!a.field.value.trim())){message.textContent='추가할 항목 내용을 입력하세요.';return;}
     if(value===(todo.task||'')&&!additions.length){close();return;}
-    saving=true;card.dataset.todoSaving='true';editor.querySelectorAll('button,textarea').forEach(el=>{el.dataset.wasDisabled=String(el.disabled);el.disabled=true;});save.textContent='저장 중…';message.textContent='';
+    saving=true;card.dataset.todoSaving='true';editor.querySelectorAll('button,textarea').forEach(el=>{el.dataset.wasDisabled=String(el.disabled);el.disabled=true;});save.setAttribute('aria-busy','true');message.textContent='';
     try{await onSave(value,{additions:additions.map(a=>({kind:a.kind,task:a.field.value.trim()}))});close();}
-    catch(error){message.textContent=error.message||'저장하지 못했습니다. 다시 시도해 주세요.';editor.querySelectorAll('button,textarea').forEach(el=>el.disabled=el.dataset.wasDisabled==='true');save.textContent='저장';delete card.dataset.todoSaving;input.focus();}
+    catch(error){message.textContent=error.message||'저장하지 못했습니다. 다시 시도해 주세요.';editor.querySelectorAll('button,textarea').forEach(el=>el.disabled=el.dataset.wasDisabled==='true');save.removeAttribute('aria-busy');delete card.dataset.todoSaving;input.focus();}
     finally{saving=false;}
    }
    save.addEventListener('click',submit);
-   cancel.addEventListener('click',()=>{if(!saving)close();});
-   editor.addEventListener('keydown',event=>{if(event.isComposing)return;if(event.key==='Escape'){event.preventDefault();if(!addMenu.hidden){hideMenu();plus.focus();}else if(!saving)close();}else if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();submit();}});
+   cancel.addEventListener('click',requestClose);
+   editor.addEventListener('keydown',event=>{if(event.isComposing)return;if(event.key==='Escape'){event.preventDefault();if(!addMenu.hidden){hideMenu();plus.focus();}else requestClose();}else if(!addMenu.open&&event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();submit();}});
    input.focus({preventScroll:true});input.setSelectionRange(input.value.length,input.value.length);
   }
   let lastTap=0;
@@ -67,6 +123,6 @@
   text.addEventListener('keydown',event=>{if(event.target===text&&!event.isComposing&&['Enter','F2'].includes(event.key)){event.preventDefault();begin();}});
   return begin;
  }
- window.TodoInline={attach};
+ window.TodoInline={attach,composer,discard,positionMenu};
 })();
 

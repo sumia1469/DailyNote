@@ -14,7 +14,7 @@
     target.value = value.value; target.focus({preventScroll:true}); target.setSelectionRange(value.start,value.end);
     target.dispatchEvent(new Event('input',{bubbles:true}));
   });
-  References.addFileChoices(dialog,()=>target,close);
+  window.References?.addFileChoices?.(dialog,()=>target,close);
   choice('사진에서 불러오기', 'camera', () => TextImport.open(target.id,'image',opener));
   choice('파일에서 불러오기', 'files', () => TextImport.open(target.id,'file',opener));
   choice('닫기', 'close', close);
@@ -23,8 +23,10 @@
     target=field; opener=button;
     for(const item of dialog.querySelectorAll('button:not([data-reference])'))item.hidden=filesOnly;
     if (!target || target.disabled || target.readOnly) return;
-    References.updateFileChoices(dialog);
+    window.References?.updateFileChoices?.(dialog);
     button.setAttribute('aria-expanded','true'); button.focus({preventScroll:true}); dialog.showModal();
+    if(filesOnly){TodoInline.positionMenu(dialog,button);return;}
+    dialog.style.maxHeight='';
     const r = button.getBoundingClientRect();
     dialog.style.left = Math.max(12,Math.min(innerWidth-dialog.offsetWidth-12,r.right-dialog.offsetWidth))+'px';
     dialog.style.top = Math.max(12,Math.min(innerHeight-dialog.offsetHeight-12,r.bottom+8))+'px';
@@ -33,16 +35,17 @@
     show(button,document.getElementById(button.closest('[data-editor]').dataset.editor));
   }));
   window.EditorAddMenu={attachFiles(container,field){
-    if(!References.canReadFiles())return;
+    if(!window.References?.canReadFiles?.())return;
     const button=document.createElement('button');
     button.type='button';
     button.className='todo-add-trigger';
-    button.textContent='＋';
+    button.append(AppIcons.make('plus'));
     button.setAttribute('aria-label','파일 참조 추가');
     button.setAttribute('aria-haspopup','dialog');
     button.setAttribute('aria-expanded','false');
     button.addEventListener('click',()=>show(button,field,true));
     container.prepend(button);
+    return button;
   }};
   dialog.addEventListener('close', () => {opener?.setAttribute('aria-expanded','false');});
   dialog.addEventListener('click', event => {
