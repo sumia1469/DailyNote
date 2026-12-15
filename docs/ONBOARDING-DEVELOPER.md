@@ -421,3 +421,5 @@ todo-dictation.js는 보안 컨텍스트에서 한국어 로컬 인식 가능 �
 ## 일일리스트 표시 관리
 
 공통 설정은 site_settings.values.todoNumbering에 저장합니다. GET /api/settings에서 기본값 none을 제공하며 PUT /api/admin/settings는 appearance 권한과 WorklogSections.numberingModes 목록을 검사합니다. 로그인 시 공통 설정만 적용하며 기존 브라우저의 개인 설정은 읽지 않습니다. 보고서 형식과 일지 본문은 변경하지 않습니다.
+
+todo-dictation.js의 permissionHelp는 음성 인식 권한 오류에 대응합니다. 사용자가 요청할 때만 getUserMedia로 오디오 접근을 확인하고, 창을 먼저 닫아도 획득한 트랙은 즉시 중지합니다. 재시도는 기존 기기 내 인식과 일회 동의 절차를 따릅니다.

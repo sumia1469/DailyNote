@@ -49,6 +49,29 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
    assert.equal(await field.inputValue(),'기존');
    await mic.click();
    await page.evaluate(()=>speech.onerror({error:'not-allowed'}));
+   const permission=page.getByRole('dialog',{name:'마이크 접근 확인'});
+   await permission.waitFor();
+   assert.ok(await permission.evaluate(el=>el.offsetWidth<=innerWidth));
+   if(width===1440){
+    await page.evaluate(()=>{
+     navigator.mediaDevices.getUserMedia=async options=>{
+      window.constraints=options;
+      window.audioContext=new AudioContext();
+      return window.probe=audioContext.createMediaStreamDestination().stream;
+     };
+    });
+    await permission.getByText('마이크 권한 요청').click();
+    assert.deepEqual(await page.evaluate(()=>window.constraints),{audio:true,video:false});
+    await permission.getByText('음성 입력 다시 시도').waitFor();
+    assert.deepEqual(await page.evaluate(()=>probe.getTracks().map(t=>[t.kind,t.readyState])),[['audio','ended']]);
+    await page.evaluate(()=>audioContext.close());
+   }else{
+    await page.evaluate(()=>navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('blocked','NotAllowedError')));
+    await permission.getByText('마이크 권한 요청').click();
+    await permission.getByText('권한 다시 요청').waitFor();
+   }
+   await permission.getByText('닫기').click();
+   await permission.waitFor({state:'hidden'});
    assert.equal(await field.inputValue(),'기존');
    await mic.click();await speak(true);await mic.click();
    await page.click('.composer-send:visible');
@@ -86,6 +109,16 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
  assert.equal(await mock.inputValue('textarea'),'업무 확인');
  await mock.click('.voice-mic');
  assert.equal(await mock.evaluate(()=>!!window.activeSpeech),false);
+ await mock.getByText('동의하고 한 번 사용').click();
+ await mock.evaluate(()=>{
+   activeSpeech.onerror({error:'not-allowed'});
+   window.activeSpeech=null;
+   navigator.mediaDevices.getUserMedia=async()=>({getTracks:()=>[{stop(){window.released=true}}]});
+ });
+ await mock.getByText('마이크 권한 요청').click();
+ await mock.getByText('음성 입력 다시 시도').click();
+ assert.equal(await mock.evaluate(()=>released&&!activeSpeech),true);
+ await mock.getByText('동의하고 한 번 사용').waitFor();
  await mock.evaluate(()=>delete window.webkitSpeechRecognition);
  await mock.click('.voice-mic');
  assert.equal(await mock.getByText('동의하고 한 번 사용').count(),0);

@@ -387,3 +387,5 @@ UIShell.actionMenu가 메뉴 위치·키보드 이동·aria-expanded를 관리�
 scripts/verify-todo-dictation.cjs는 모의 음성 인식기로 미지원, 권한 오류, 실시간 입력, 되돌리기와 저장을 검증합니다. scripts/verify-worklog-report.cjs는 상단 더보기 메뉴와 보고서 종료 후 초점 복귀를 확인합니다.
 
 수정 중인 행은 배경, 테두리, 안쪽 여백 없이 둥근 입력창만 표시합니다. verify-file-references.cjs에서 호버 상태의 외곽선, 추가 입력칸 전체 폭, 삭제 버튼 제거와 빈 칸 저장을 확인합니다. verify-todo-dictation.cjs는 운영 도메인 요청을 가로채 모의 인식기의 일회 동의와 미지원 환경을 검사합니다.
+
+verify-todo-dictation.cjs에서 등록과 수정 중 권한 거부 안내창, 좁은 화면 너비, 모의 접근 요청과 오디오 트랙 종료, 재시도 시 동의 및 원문 보존을 검사합니다.
