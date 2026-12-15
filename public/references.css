@@ -34,7 +34,8 @@
 .todo-drop-before {box-shadow:0 -3px #2563eb}
 .todo-drop-after {box-shadow:0 3px #2563eb}
 .todo-drag-status {font-size:13px;color:var(--danger,#b91c1c);margin:4px 0}
-[data-todo-editing] .todo-text-btn[hidden] ~ .todo-menu-trigger.shell-icon {display:none!important}
+.todo-item.is-inline-editing > .worklog-item-number,
+.todo-item.is-inline-editing > .todo-menu-trigger.shell-icon {display:none!important}
 [data-todo-editing] .todo-drag-handle {display:none}
 
 .todo-list .todo-item {align-items:center;padding:5px 8px;gap:8px;min-height:38px;box-sizing:border-box}
