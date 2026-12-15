@@ -417,4 +417,4 @@ references.js의 addFileChoices와 updateFileChoices를 일지 편집 메뉴와 
 
 ## 일일리스트 표시 관리
 
-공통 설정은 site_settings.values.todoNumbering에 저장합니다. GET /api/settings에서 기본값 none을 제공하며 PUT /api/admin/settings는 appearance 권한과 WorklogSections.numberingModes 목록을 검사합니다. 로그인 시 공통 설정을 읽은 뒤 계정별 브라우저 설정을 우선 적용합니다. 관리자 설정 따르기는 개인 키를 삭제합니다. 보고서 형식과 일지 본문은 변경하지 않습니다.
+공통 설정은 site_settings.values.todoNumbering에 저장합니다. GET /api/settings에서 기본값 none을 제공하며 PUT /api/admin/settings는 appearance 권한과 WorklogSections.numberingModes 목록을 검사합니다. 로그인 시 공통 설정만 적용하며 기존 브라우저의 개인 설정은 읽지 않습니다. 보고서 형식과 일지 본문은 변경하지 않습니다.
