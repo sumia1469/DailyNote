@@ -21,8 +21,15 @@
    const addMenu=document.createElement('dialog');addMenu.dataset.uiBound='true';addMenu.className='todo-inline-add-menu';addMenu.id='todo-add-menu-'+(++menuId);addMenu.setAttribute('role','menu');addMenu.hidden=true;plus.setAttribute('aria-controls',addMenu.id);
    function hideMenu(){if(addMenu.open)addMenu.close();addMenu.hidden=true;plus.setAttribute('aria-expanded','false');}
    for(const [kind,label] of [['sibling','같은 단계 추가'],['child','하위 항목 추가']]){const choice=document.createElement('button');choice.type='button';choice.setAttribute('role','menuitem');choice.textContent=label;choice.addEventListener('click',()=>{hideMenu();addDraft(kind);});addMenu.append(choice);}
+   let activeField=input;
+   editor.addEventListener('focusin',event=>{
+    if(event.target.tagName==='TEXTAREA')activeField=event.target;
+   });
+   References.addFileChoices(addMenu,()=>activeField.isConnected?activeField:input,hideMenu);
+   References.updateFileChoices(addMenu);
+   plus.setAttribute('aria-description','항목 추가 및 파일 참조');
    plus.addEventListener('click',()=>{if(!addMenu.hidden){hideMenu();return;}addMenu.hidden=false;plus.setAttribute('aria-expanded','true');addMenu.showModal();const r=plus.getBoundingClientRect();addMenu.style.left=Math.max(12,Math.min(innerWidth-addMenu.offsetWidth-12,r.right-addMenu.offsetWidth))+'px';addMenu.style.top=Math.max(12,Math.min(innerHeight-addMenu.offsetHeight-12,r.bottom+6))+'px';addMenu.querySelector('button').focus();});
-   addMenu.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();hideMenu();plus.focus();}else if(['ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();const choices=[...addMenu.children];choices[(choices.indexOf(document.activeElement)+1)%choices.length].focus();}});
+   addMenu.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();hideMenu();plus.focus();}else if(['ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();const choices=[...addMenu.querySelectorAll('button:not([hidden])')];choices[(choices.indexOf(document.activeElement)+(event.key==='ArrowDown'?1:-1)+choices.length)%choices.length].focus();}});
    addMenu.addEventListener('cancel',event=>{event.preventDefault();hideMenu();plus.focus();});
    function outside(event){if(!addMenu.open)return;const r=addMenu.getBoundingClientRect();if(!inputRow.contains(event.target)||(addMenu.open&&event.target===addMenu&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))){hideMenu();plus.focus({preventScroll:true});}}document.addEventListener('pointerdown',outside);
    inputRow.append(input,plus,addMenu);

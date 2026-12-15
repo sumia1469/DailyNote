@@ -286,11 +286,7 @@ window.NotificationPage = (function(){
   uploading=true;button.disabled=true;input.disabled=true;uploadStatus.textContent='';
   try{
    await withLoading('파일을 업로드하고 있습니다…',async()=>{
-    const send=async payload=>{
-     const response=await authFetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(45000)});
-     const data=await response.json();if(!response.ok)throw Error(data.message||'파일을 업로드하지 못했습니다.');return data;
-    };
-    await FileTransfer.uploadMany(files,send,({index,total,file,percent})=>{
+    await FileTransfer.uploadMany(files,sendFileChunk,({index,total,file,percent})=>{
      button.textContent='업로드 '+(index+1)+'/'+total+' · '+percent+'%';
      uploadStatus.textContent=file.name+' 업로드 중 ('+(index+1)+'/'+total+')';
     });
@@ -303,6 +299,11 @@ window.NotificationPage = (function(){
    if(completed)await loadFiles().catch(()=>{});
   }finally{uploading=false;button.disabled=false;input.disabled=false;button.textContent=buttonText;}
  });
+}
+
+async function sendFileChunk(payload){
+  const response=await authFetch('/api/upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(45000)});
+  const data=await response.json();if(!response.ok)throw Error(data.message||'파일을 업로드하지 못했습니다.');return data;
 }
 
 /* 파일 목록 — GET /api/files */
