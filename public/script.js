@@ -3,6 +3,7 @@
 /* 전역 토큰 (localStorage 에 저장) */
 let token = localStorage.getItem('token') || '';
 let currentWorklogs = [];
+let worklogCalendar=null;
 let currentFilterDate = '';
 let currentPermissions = {};
 const canUse = key => currentPermissions[key] !== false;
@@ -41,6 +42,8 @@ async function authFetch(url, options = {}) {
 
 /* 화면전환 */
 function showLoginScreen() {
+  worklogCalendar=null;
+  document.getElementById('worklog-list').replaceChildren();
   window.WorklogReport.close();
   document.getElementById('login-section').style.display = 'flex';
   document.getElementById('main-section').style.display = 'none';
@@ -73,6 +76,10 @@ async function showMainScreen() {
   document.getElementById('worklog-list').hidden=!canUse('worklogRead');
   document.getElementById('file-list').hidden=!canUse('fileRead');
   if(!canUse('worklogRead')){currentWorklogs=[];selectedWorklogIds.clear();document.getElementById('worklog-list').replaceChildren();}
+  if(!canUse('calendarRead')){
+    worklogCalendar=null;
+    document.querySelectorAll('#worklog-list .log-calendar-only,#worklog-list .log-calendar').forEach(node=>node.remove());
+  }
   if(!canUse('fileRead'))document.getElementById('file-list').replaceChildren();
   document.getElementById('open-worklog-btn').hidden=!canUse('worklogCreate');
   document.getElementById('duplicate-worklog-btn').hidden=true;
@@ -826,11 +833,7 @@ function renderWorklogs(worklogs) {
       'worklog-list'
     )
   container.innerHTML = '';
-  if (!Array.isArray(worklogs) || worklogs.length === 0) {
-    container.appendChild(createEmptyState());
-    window.WorklogSearch?.refresh();
-    return;
-  }
+  if(!Array.isArray(worklogs))worklogs=[];
   worklogs.forEach(worklog => {
     const todoList = Array.isArray(worklog.todo)
       ? worklog.todo.filter(todo => todo !== null)
@@ -906,6 +909,8 @@ function renderWorklogs(worklogs) {
     JournalControls.addCardMenu(card, worklog, {duplicate:()=>duplicateWorklogs([worklog]),edit:()=>editButton.click(),remove:()=>deleteButton.click()}, {create:canUse('worklogCreate'),edit:canUse('worklogEdit'),remove:canUse('worklogDelete')});
     container.appendChild(card);
   });
+  window.CalendarWorklogBridge?.render(container,worklogs,worklogCalendar);
+  if(!container.querySelector('.worklog-card'))container.prepend(createEmptyState());
   window.WorklogSearch?.refresh();
 }
 
@@ -935,9 +940,12 @@ async function loadList(date = '',strict=false) {
     }
     const records = await response.json();
     if(stale())return;
+    const calendar=canUse('calendarRead')&&window.CalendarWorklogBridge
+      ?await CalendarWorklogBridge.read(date).catch(()=>({failed:true})):null;
+    if(stale())return;
+    worklogCalendar=calendar;
     currentWorklogs = records;
     renderWorklogs(currentWorklogs);
-    window.CalendarWorklogBridge?.refresh(date,records);
   } catch (error) {
     if(stale())return;
     if(strict===true)throw error;

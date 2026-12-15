@@ -2,7 +2,37 @@
 'use strict';
 const C=CalendarCore,H=CalendarHolidays,$=id=>document.getElementById(id),panel=$('view-calendar');
 let user=null,active=false,view='month',selected=C.dateKey(),data={events:[],worklogs:[],memos:[],files:[]},editId=null,busy=false,loadNumber=0,controller=null,generation=0,alarmTimer=null,alarmBusy=false;
-let query='';
+let query='',listDirty=false;
+function refreshList(){
+ if(listDirty&&location.hash==='#worklogs'&&!document.querySelector('[data-todo-editing]')){
+  listDirty=false;
+  loadList(currentFilterDate);
+ }
+}
+function changedEvent(){
+ listDirty=true;
+ refreshList();
+}
+function openFromList(event,addTodo){
+ if(!user||!can('calendarRead')||busy||document.querySelector('[data-todo-editing]'))return;
+ open(event);
+ if(!addTodo)return;
+ let added=false;
+ const add=button('TODO에 추가',async()=>{
+  if(busy||added)return;
+  const epoch=generation;
+  setBusy(true);
+  try{
+   await addTodo();
+   if(epoch===generation){added=true;add.disabled=true;add.textContent='추가 완료';}
+  }catch(error){
+   if(epoch===generation)$('calendar-event-error').textContent=error.message;
+  }finally{setBusy(false);}
+ },'secondary-btn');
+ add.id='calendar-to-todo';
+ $('calendar-event-error').before(add);
+ dialog.addEventListener('close',()=>add.remove(),{once:true});
+}
 const filters={events:true,worklogs:true,memos:true,files:true},form=$('calendar-event-form'),dialog=$('calendar-event-dialog');
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;}
 function button(text,fn,cls){const b=node('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;}
@@ -65,8 +95,8 @@ function open(e=null,date=selected,hour=9){if(busy||!user||(!e&&!can('calendarCr
  const readOnly=Boolean(e&&!can('calendarEdit'));Array.from(form.elements).forEach(field=>{if(!field.id.startsWith('calendar-event-'))field.disabled=readOnly;});$('calendar-event-save').hidden=readOnly;$('calendar-event-delete').hidden=!e||!can('calendarDelete');$('calendar-event-delete').textContent='삭제';dialog.showModal();$('calendar-title').focus();}
 function close(){if(!busy){dialog.close();$('calendar-event-delete').textContent='삭제';}}
 function setBusy(value){busy=value;$('calendar-event-save').disabled=value;$('calendar-event-delete').disabled=value;$('calendar-event-close').disabled=value;$('calendar-event-cancel').disabled=value;}
-form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const epoch=generation;const all=$('calendar-allday').checked,value={title:$('calendar-title').value,description:$('calendar-description').value,allDay:all,kind:$('calendar-kind').value,color:$('calendar-color').value,start:$('calendar-start').value+(all?'':':00+09:00'),end:$('calendar-end').value+(all?'':':00+09:00'),reminderMinutes:$('calendar-reminder').value===''?null:Number($('calendar-reminder').value)};setBusy(true);$('calendar-event-error').textContent='';try{const result=await api(editId?'/'+editId:'',editId?'PUT':'POST',value);if(epoch!==generation)return;dialog.close();selected=C.span(result).start;await load();checkReminders();}catch(error){if(epoch===generation)$('calendar-event-error').textContent=error.message;}finally{setBusy(false);}});
-$('calendar-event-delete').addEventListener('click',async()=>{if(busy||!editId)return;if($('calendar-event-delete').textContent!=='삭제 확인'){$('calendar-event-delete').textContent='삭제 확인';$('calendar-event-error').textContent='이 일정을 삭제하려면 삭제 확인을 한 번 더 눌러 주세요.';return;}const epoch=generation;setBusy(true);try{await api('/'+editId,'DELETE');if(epoch!==generation)return;dialog.close();await load();}catch(error){if(epoch===generation)$('calendar-event-error').textContent=error.message;}finally{setBusy(false);}});
+form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const epoch=generation;const all=$('calendar-allday').checked,value={title:$('calendar-title').value,description:$('calendar-description').value,allDay:all,kind:$('calendar-kind').value,color:$('calendar-color').value,start:$('calendar-start').value+(all?'':':00+09:00'),end:$('calendar-end').value+(all?'':':00+09:00'),reminderMinutes:$('calendar-reminder').value===''?null:Number($('calendar-reminder').value)};setBusy(true);$('calendar-event-error').textContent='';try{const result=await api(editId?'/'+editId:'',editId?'PUT':'POST',value);if(epoch!==generation)return;dialog.close();selected=C.span(result).start;changedEvent();await load();checkReminders();}catch(error){if(epoch===generation)$('calendar-event-error').textContent=error.message;}finally{setBusy(false);}});
+$('calendar-event-delete').addEventListener('click',async()=>{if(busy||!editId)return;if($('calendar-event-delete').textContent!=='삭제 확인'){$('calendar-event-delete').textContent='삭제 확인';$('calendar-event-error').textContent='이 일정을 삭제하려면 삭제 확인을 한 번 더 눌러 주세요.';return;}const epoch=generation;setBusy(true);try{await api('/'+editId,'DELETE');if(epoch!==generation)return;dialog.close();changedEvent();await load();}catch(error){if(epoch===generation)$('calendar-event-error').textContent=error.message;}finally{setBusy(false);}});
 $('calendar-event-close').addEventListener('click',close);$('calendar-event-cancel').addEventListener('click',close);dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});dialog.addEventListener('close',()=>{$('calendar-event-delete').textContent='삭제';});
 $('calendar-allday').addEventListener('change',toggleAllDay);$('calendar-kind').addEventListener('change',()=>{if($('calendar-kind').value==='dayoff'){$('calendar-allday').checked=true;$('calendar-color').value='red';toggleAllDay();}});
 $('open-calendar-btn').addEventListener('click',()=>open());$('calendar-today').addEventListener('click',()=>{selected=C.dateKey();load();});for(const [id,n] of [['calendar-prev',-1],['calendar-next',1]])$(id).addEventListener('click',()=>choose(view==='month'?C.monthMove(selected,n):C.addDays(selected,n*(view==='week'?7:1))));document.querySelectorAll('[data-calendar-view]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.calendarView;load();}));document.querySelectorAll('[data-calendar-filter]').forEach(input=>input.addEventListener('change',()=>{filters[input.dataset.calendarFilter]=input.checked;render();}));
@@ -82,6 +112,6 @@ function showReminder(e){const wrap=node('div',undefined,'cal-reminder-card');wr
 async function checkReminders(){if(!user||!can('calendarRead')||alarmBusy)return;alarmBusy=true;const epoch=generation,uid=user.userId;try{const today=C.dateKey(),result=await api('?start='+C.addDays(today,-1)+'&end='+C.addDays(today,3)+'&reminders=1');if(epoch!==generation||!user)return;const now=Date.now();for(const e of Array.isArray(result.events)?result.events:[]){const at=C.reminderAt(e);if(at===null||at>now||now-at>C.DAY||(e.allDay?C.span(e).end<=today:Date.parse(e.end)<now))continue;const key='calendar-alarm:'+uid+':'+e.id+':'+e.updatedAt+':'+e.reminderMinutes;if(sentMemory.has(key))continue;let sent=false;try{sent=Boolean(localStorage.getItem(key));}catch{}if(sent)continue;sentMemory.add(key);try{localStorage.setItem(key,String(now));}catch{}showReminder(e);}}catch{/* Calendar load presents API errors; reminders never interrupt another menu. */}finally{alarmBusy=false;}}
 $('calendar-notify').addEventListener('click',async()=>{closeMore();if(!window.Notification){$('calendar-status').textContent='이 브라우저에서는 앱 안에서 일정 알림을 표시합니다.';return;}try{const permission=await Notification.requestPermission();$('calendar-status').textContent=permission==='granted'?'기기 알림을 켰습니다. 로그인한 앱을 열어 두세요.':'기기 알림이 허용되지 않았습니다. 앱 안의 알림은 계속 표시됩니다.';}catch{$('calendar-status').textContent='이 기기에서는 앱 안에서 일정 알림을 표시합니다.';}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkReminders();if(active)load();}});
-window.CalendarApp={refresh:()=>load(true),activate(key,value){const changed=!user||user.userId!==value.userId;if(changed){this.reset();user=value;alarmTimer=setInterval(checkReminders,30000);checkReminders();}else user=value;active=key==='calendar';if(!active){closeMore();$('calendar-search-dialog').close();}if(active)load();else{controller?.abort();++loadNumber;}},reset(){generation++;query='';closeMore();$('calendar-search-dialog').close();user=null;active=false;controller?.abort();++loadNumber;clearInterval(alarmTimer);alarmTimer=null;data={events:[],worklogs:[],memos:[],files:[]};sentMemory.clear();$('calendar-grid').replaceChildren();$('calendar-agenda').replaceChildren();$('calendar-reminders').replaceChildren();if(dialog.open)dialog.close();}};
+window.CalendarApp={openFromList,refresh:()=>load(true),activate(key,value){const changed=!user||user.userId!==value.userId;if(changed){this.reset();user=value;alarmTimer=setInterval(checkReminders,30000);checkReminders();}else user=value;active=key==='calendar';if(key==='worklogs'&&listDirty)requestAnimationFrame(refreshList);if(!active){closeMore();$('calendar-search-dialog').close();}if(active)load();else{controller?.abort();++loadNumber;}},reset(){listDirty=false;generation++;query='';closeMore();$('calendar-search-dialog').close();user=null;active=false;controller?.abort();++loadNumber;clearInterval(alarmTimer);alarmTimer=null;data={events:[],worklogs:[],memos:[],files:[]};sentMemory.clear();$('calendar-grid').replaceChildren();$('calendar-agenda').replaceChildren();$('calendar-reminders').replaceChildren();if(dialog.open)dialog.close();}};
 })();
 

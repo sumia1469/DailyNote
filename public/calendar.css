@@ -79,3 +79,19 @@ body #main-section .calendar-header{grid-template-columns:142px minmax(0,1fr) 14
 #calendar-more-dialog .calendar-filters label:hover,#calendar-more-dialog .calendar-filters label:focus-within{background:var(--shell-sidebar,#f2f4f7)}
 #calendar-more-dialog .calendar-help{margin:8px 12px;font-size:11px;line-height:1.5}
 #calendar-more-dialog button:focus-visible,#calendar-more-dialog input:focus-visible{outline:2px solid #2368c8;outline-offset:2px}
+
+/* Daily list: schedules share the date card with remarks and memo. */
+.log-calendar {border-top:1px solid var(--line);padding:14px 16px 8px}
+.log-calendar-title {display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:var(--app-font-size,16px);line-height:1.5}
+.log-calendar-title svg {width:18px;height:18px}
+.log-calendar .log-event {display:flex;align-items:center;gap:12px;min-height:48px;width:100%;padding:9px 0;border:0;border-radius:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.log-event+.log-event {border-top:1px solid var(--line)}
+.log-event:hover {background:var(--hover)}
+.log-event::after {content:'';width:8px;height:8px;border-right:1.6px solid currentColor;border-top:1.6px solid currentColor;transform:rotate(45deg);opacity:.55;margin-right:5px}
+.log-event-time {min-width:3.65em;font-size:.875em;text-align:center;font-variant-numeric:tabular-nums}
+.log-event-detail {min-width:0;flex:1;border-left:3px solid #477be4;padding-left:11px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
+.log-event-end,.log-event-desc {display:block;color:var(--muted);font-weight:400}
+.log-event-desc {font-size:.875em;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.log-dayoff .log-event-time {color:#b32d3c;background:#fff0f0;padding:4px 0;border-radius:8px;font-weight:600}
+.log-dayoff .log-event-detail {border-color:#e56c75}
+.worklog-card > .card-footer[hidden] + .log-calendar {display:none}

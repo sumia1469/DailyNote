@@ -19,7 +19,23 @@ async function calendarRouter(req,res,auth){
  if(req.method==='GET'&&!id){const start=url.searchParams.get('start'),end=url.searchParams.get('end');if(!C.validDate(start)||!C.validDate(end)||start>=end||Date.parse(end)-Date.parse(start)>370*C.DAY)return sendJson(res,400,{message:'조회 기간은 최대 370일입니다.'});
  const includeRecords=url.searchParams.get('reminders')!=='1';
  const own=x=>x.userId===auth.userId,inside=d=>C.validDate(d)&&start<=d&&d<end;
- const events=(await ds.findAll('calendar_events')).filter(x=>{const r=C.span(x);return own(x)&&r.start<end&&r.end>start;});
+ const timeline=url.searchParams.get('timeline');
+ const dates=timeline==='list'&&auth.permissions.worklogRead
+  ?(await ds.findAll('work_logs')).filter(own).map(log=>log.workDate).filter(C.validDate).sort():[];
+ const events=(await ds.findAll('calendar_events')).filter(event=>{
+  if(!own(event))return false;
+  const r=C.span(event);
+  if(r.start<end&&r.end>start)return true;
+  // Include older events only if a visible journal date overlaps the event.
+  let lo=0,hi=dates.length;
+  while(lo<hi){
+   const mid=(lo+hi)>>>1;
+   if(dates[mid]<r.start)lo=mid+1;
+   else hi=mid;
+  }
+  return lo<dates.length&&dates[lo]<r.end;
+ });
+ if(timeline==='list'||timeline==='day')return sendJson(res,200,{events});
  const worklogs=includeRecords&&auth.permissions.worklogRead?(await ds.findAll('work_logs')).filter(x=>own(x)&&inside(x.workDate)):[];
  const memos=includeRecords&&auth.permissions.memoRead?(await ds.findAll('memos')).filter(x=>own(x)&&inside(C.dateKey(x.createdAt))).map(x=>({id:x.id,date:C.dateKey(x.createdAt),title:x.title||'제목 없는 메모',text:(x.text||'').slice(0,300),attachmentCount:Array.isArray(x.attachments)?x.attachments.length:0})):[];
  const files=includeRecords&&auth.permissions.fileRead?(await ds.findAll('files')).filter(x=>own(x)&&x.status!=='uploading'&&inside(C.dateKey(x.uploadedAt))).map(x=>({id:x.id,date:C.dateKey(x.uploadedAt),title:x.originalName,sizeBytes:x.sizeBytes})):[];

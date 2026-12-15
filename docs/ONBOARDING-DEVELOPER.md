@@ -423,3 +423,7 @@ todo-dictation.js는 보안 컨텍스트에서 한국어 로컬 인식 가능 �
 공통 설정은 site_settings.values.todoNumbering에 저장합니다. GET /api/settings에서 기본값 none을 제공하며 PUT /api/admin/settings는 appearance 권한과 WorklogSections.numberingModes 목록을 검사합니다. 로그인 시 공통 설정만 적용하며 기존 브라우저의 개인 설정은 읽지 않습니다. 보고서 형식과 일지 본문은 변경하지 않습니다.
 
 todo-dictation.js의 permissionHelp는 음성 인식 권한 오류에 대응합니다. 사용자가 요청할 때만 getUserMedia로 오디오 접근을 확인하고, 창을 먼저 닫아도 획득한 트랙은 즉시 중지합니다. 재시도는 기존 기기 내 인식과 일회 동의 절차를 따릅니다.
+
+## 일일리스트와 캘린더
+
+calendar-worklog-bridge.js는 날짜별 일정 표시를 담당합니다. GET /api/calendar의 timeline=list는 조회 기간과 본인 일지 날짜에 겹치는 일정만 반환합니다. timeline=day는 선택한 날짜의 범위만 조회합니다. calendarRead와 worklogRead 권한을 각각 확인합니다. 기간은 CalendarCore.span의 종료일 제외 규칙으로 판정합니다. 일정 전용 카드는 currentWorklogs에 저장하지 않습니다.
