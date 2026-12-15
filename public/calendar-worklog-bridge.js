@@ -8,9 +8,21 @@ async function addTodo(event){const date=key(event),logs=await request('/api/wor
  if(existing){const todo=Array.isArray(existing.todo)?existing.todo:[];if(todo.some(x=>x&&x.sourceId===source))throw Error('이미 TODO에 추가된 일정입니다.');await request('/api/worklogs/'+existing.id,{method:'PUT',body:JSON.stringify({todo:[...todo,task]})});}
  else await request('/api/worklogs',{method:'POST',body:JSON.stringify({workDate:date,todo:[task],nextDayPlan:[],remarks:'',memo:''})});
 }
-async function refresh(date,logs=[]){const id=++generation,el=container();el.replaceChildren();const start=date||CalendarCore.addDays(CalendarCore.dateKey(),-7),end=CalendarCore.addDays(date||CalendarCore.dateKey(),date?1:22);
+function reset(){
+ ++generation;
+ document.getElementById('calendar-worklog-bridge')?.remove();
+}
+async function refresh(date){
+ const user=window.AppShell?.user;
+ if(!user || user.permissions?.calendarRead===false || user.permissions?.worklogRead===false || document.getElementById('worklog-section').hidden){
+  reset();
+  return;
+ }
+ const id=++generation,el=container(),today=CalendarCore.dateKey();
+ el.replaceChildren();
+ const start=date||CalendarCore.addDays(today,-7),end=CalendarCore.addDays(date||today,date?1:22);
  const title=document.createElement('h3');title.textContent=date?'선택 날짜의 캘린더 일정':'캘린더 일정 · 최근 7일 / 향후 21일';title.style.margin='0 0 10px';el.append(title);
- try{const result=await request('/api/calendar?start='+start+'&end='+end);if(id!==generation)return;
+ try{const result=await request('/api/calendar?start='+start+'&end='+end+'&reminders=1');if(id!==generation)return;
  const events=(result.events||[]).filter(e=>e.kind!=='dayoff').sort((a,b)=>String(a.start).localeCompare(String(b.start)));
  if(!events.length){const p=document.createElement('p');p.textContent='표시할 일정이 없습니다.';el.append(p);return;}
  for(const e of events){const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #8882;flex-wrap:wrap';
@@ -21,5 +33,5 @@ async function refresh(date,logs=[]){const id=++generation,el=container();el.rep
  el.append(row);}
  }catch(error){if(id===generation){const p=document.createElement('p');p.textContent='캘린더 연계 조회 실패: '+error.message;el.append(p);}}
 }
-window.CalendarWorklogBridge={refresh};
+window.CalendarWorklogBridge={refresh,reset};
 })();

@@ -81,7 +81,7 @@
       host.dispatchEvent(new Event('close'));
     };
     host.addEventListener('click', e => {
-      if (e.target.closest('.ui-writing-left button:first-child,#memo-close,[data-close-dialog],#modal-cancel-btn,#notification-reset')) {
+      if (e.target.closest('.ui-writing-left button:first-child,#memo-close,[data-close-dialog],[data-writing-cancel],#modal-cancel-btn,#notification-reset')) {
         e.preventDefault(); e.stopImmediatePropagation();
         if (!busy()) history.back();
       }
@@ -143,12 +143,18 @@
     const redo = nativeHistory ? form.querySelector('[data-board-command=redo]') : icon('redo','다시 실행');
     [undo,redo].forEach((b,i) => { b.classList.add('shell-icon'); b.dataset.icon = i ? 'redo' : 'undo'; b.textContent = ''; if (recordHistory) left.append(b); });
     // Keep the submit inside the form: existing adapters query it and own validation/saving.
-    const save = form.querySelector('[type=submit]'); right.append(save);
+    const save = form.querySelector('[type=submit]');
+    const footer = form.querySelector(':scope > .ui-writing-footer');
+    const cancel = footer?.querySelector('[data-writing-cancel]');
+    if (footer) footer.remove();
+    else right.append(save);
     header.replaceChildren(left,heading,right);
     if (form.contains(header)) header.remove();
     const paper = document.createElement('div'); paper.className = 'ui-writing-paper';
     [...form.children].forEach(x => paper.append(x));
-    form.append(header,paper); container.append(form);
+    form.append(header,paper);
+    if (footer) form.append(footer);
+    container.append(form);
     host.querySelectorAll('.admin-card').forEach(x => { if (!x.children.length) x.remove(); });
     form.querySelectorAll('.journal-dialog-actions,.admin-actions,.modal-actions').forEach(x => x.classList.add('ui-writing-secondary'));
     const toolbar = form.querySelector('.board-toolbar');
@@ -172,7 +178,10 @@
     let history = [], cursor = -1, restoring = false;
     const snapshot = () => fields.map(x => x.type === 'checkbox' ? x.checked : x.value);
     const busy = () => save.disabled;
-    function update() { if (!nativeHistory) { const a=cursor<=0||busy(),b=cursor>=history.length-1||busy(); if(undo.disabled!==a)undo.disabled=a; if(redo.disabled!==b)redo.disabled=b; } }
+    function update() {
+      if (cancel && cancel.disabled !== busy()) cancel.disabled = busy();
+      if (!nativeHistory) { const a=cursor<=0||busy(),b=cursor>=history.length-1||busy(); if(undo.disabled!==a)undo.disabled=a; if(redo.disabled!==b)redo.disabled=b; }
+    }
     function checkpoint() {
       if (nativeHistory || !recordHistory || restoring) return;
       const state = snapshot();

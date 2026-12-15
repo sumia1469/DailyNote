@@ -32,6 +32,18 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
   await page.keyboard.press('End');assert.equal(await page.evaluate(()=>document.activeElement.textContent),'삭제');await page.keyboard.press('Home');assert.equal(await page.evaluate(()=>document.activeElement.textContent),'수정');await page.keyboard.press('ArrowDown');assert.equal(await page.evaluate(()=>document.activeElement.textContent),'미완료로 변경');await page.keyboard.press('Escape');assert.equal(await button().getAttribute('aria-expanded'),'false');assert.equal(await button().evaluate(n=>n===document.activeElement),true);
   await rows.first().locator('.todo-text-btn').click({button:'right'});await menu.waitFor({state:'visible'});await page.locator('.ui-title').click();await menu.waitFor({state:'hidden'});
   await button().focus();await page.keyboard.press('Shift+F10');await menu.waitFor({state:'visible'});await page.keyboard.press('Tab');await menu.waitFor({state:'hidden'});
+  for(const key of ['todo','nextDayPlan','remarks','memo']){
+   const item=page.locator('[data-worklog-field='+key+'] .todo-item').first();
+   const trigger=item.locator('.todo-menu-trigger');
+   const original=await item.locator('.todo-text-btn').boundingBox();
+   await trigger.click();await choose('수정');
+   assert.equal(await trigger.isVisible(),false,key+' editing hides its menu');
+   assert.ok(await rows.nth(1).locator('.todo-menu-trigger').isVisible(),'other rows keep their menus');
+   const input=await item.locator('.todo-inline-input-row textarea').boundingBox();
+   assert.ok(Math.abs(input.x-original.x)<1,key+' editor reclaims the entire menu slot');
+   await page.locator('.todo-inline-actions .secondary-btn').click();
+   assert.ok(await trigger.isVisible() && await trigger.isEnabled());
+  }
  }
  await open();await choose('복제');assert.equal(await rows.count(),5);let data=await saved();assert.deepEqual(data.todo,[initial[0],initial[0],initial[1]]);assert.equal(data.workDate,'2026-10-12');assert.equal(data.memo,'메모');
  await open();await choose('미완료로 변경');data=await saved();assert.equal(data.todo[0].checked,false);assert.equal(data.todo[0].children[0].checked,false);assert.equal(data.todo[1].checked,true);
