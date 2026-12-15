@@ -34,6 +34,7 @@
 .todo-drop-before {box-shadow:0 -3px #2563eb}
 .todo-drop-after {box-shadow:0 3px #2563eb}
 .todo-drag-status {font-size:13px;color:var(--danger,#b91c1c);margin:4px 0}
+[data-todo-editing] .todo-text-btn[hidden] ~ .todo-menu-trigger.shell-icon {display:none!important}
 [data-todo-editing] .todo-drag-handle {display:none}
 
 .todo-list .todo-item {align-items:center;padding:5px 8px;gap:8px;min-height:38px;box-sizing:border-box}
@@ -95,7 +96,10 @@ body.todo-drag-active .todo-list,body.todo-drag-active .todo-item,body.todo-drag
 
 #reference-upload {margin-top:10px;min-height:44px;display:inline-flex;align-items:center;gap:8px}
 #reference-upload[hidden],button[data-reference="file"][hidden] {display:none!important}
-.todo-inline-add-menu button[data-reference="file"] {display:flex;align-items:center;gap:8px}
+.todo-inline-add-menu button.has-app-icon,
+.editor-add-dialog button.has-app-icon {display:flex;justify-content:flex-start;align-items:center;gap:8px;text-align:left}
+.todo-inline-add-menu button.has-app-icon > .app-icon,
+.editor-add-dialog button.has-app-icon > .app-icon {flex:0 0 18px;width:18px;height:18px}
 #reference-status {overflow-wrap:anywhere}
 #editor-add-dialog button[hidden] {display:none!important}
 .section-entry-dialog .todo-add-trigger {margin-right:auto}

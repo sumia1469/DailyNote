@@ -21,6 +21,10 @@
    const addMenu=document.createElement('dialog');addMenu.dataset.uiBound='true';addMenu.className='todo-inline-add-menu';addMenu.id='todo-add-menu-'+(++menuId);addMenu.setAttribute('role','menu');addMenu.hidden=true;plus.setAttribute('aria-controls',addMenu.id);
    function hideMenu(){if(addMenu.open)addMenu.close();addMenu.hidden=true;plus.setAttribute('aria-expanded','false');}
    for(const [kind,label] of [['sibling','같은 단계 추가'],['child','하위 항목 추가']]){const choice=document.createElement('button');choice.type='button';choice.setAttribute('role','menuitem');choice.textContent=label;choice.addEventListener('click',()=>{hideMenu();addDraft(kind);});addMenu.append(choice);}
+   const [sibling,child]=addMenu.children;
+   sibling.dataset.icon='plus';
+   child.dataset.icon='indent';
+   AppIcons.render(addMenu);
    let activeField=input;
    editor.addEventListener('focusin',event=>{
     if(event.target.tagName==='TEXTAREA')activeField=event.target;

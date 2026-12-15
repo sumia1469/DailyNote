@@ -38,11 +38,39 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
  await page.reload();
  const card=page.locator('.worklog-card').filter({hasText:'보고서'});
  const row=card.locator('[data-worklog-field="todo"] .todo-text-btn').first();
+ const menu=card.locator('[data-worklog-field="todo"] .todo-menu-trigger').first();
+ for(const viewport of [{width:1440,height:1000},{width:428,height:926},{width:390,height:844}]){
+   await page.setViewportSize(viewport);
+   await menu.waitFor();
+   await row.press('F2');
+   assert.equal(await menu.isVisible(),false);
+   const field=page.locator('.todo-inline-input-row textarea');
+   await field.waitFor();
+   const width=(await field.boundingBox()).width;
+   await menu.evaluate(el=>el.style.setProperty('display','inline-flex','important'));
+   const oldWidth=(await field.boundingBox()).width;
+   await menu.evaluate(el=>el.style.removeProperty('display'));
+   console.log(viewport.width,oldWidth,width);
+   assert.ok(width-oldWidth>=44);
+   await page.click('.todo-add-trigger');
+   const positions=await page.locator('.todo-inline-add-menu button:visible').evaluateAll(items=>items.map(item=>{
+     const range=document.createRange();
+     range.selectNodeContents(item.lastChild);
+     return [item.querySelector('svg').getBoundingClientRect().left,range.getBoundingClientRect().left];
+   }));
+   assert.equal(positions.length,4);
+   assert.equal(new Set(positions.map(pair=>pair.join(','))).size,1);
+   console.log('menu',positions);
+   await page.keyboard.press('Escape');
+   await page.locator('.todo-inline-actions button:has-text("취소")').click();
+   await menu.waitFor();
+ }
  await row.press('F2');
  await page.click('.todo-add-trigger');
  await upload('.todo-inline-add-menu [data-icon="upload"]','수정.txt');
  await page.click('.todo-inline-actions button:has-text("저장")');
  await row.locator('a').filter({hasText:'수정.txt'}).waitFor();
+ await menu.waitFor();
  await card.locator('[data-worklog-field="todo"] .worklog-field-add').click();
  await page.click('.section-entry-dialog .todo-add-trigger');
  await page.click('#editor-add-dialog [data-reference][data-icon="files"]');
