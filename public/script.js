@@ -41,6 +41,7 @@ async function authFetch(url, options = {}) {
 
 /* 화면전환 */
 function showLoginScreen() {
+  window.CalendarWorklogBridge?.reset();
   window.WorklogReport.close();
   document.getElementById('login-section').style.display = 'flex';
   document.getElementById('main-section').style.display = 'none';
@@ -250,7 +251,10 @@ window.NotificationPage = (function(){
   const files=selected();
   selection.textContent=files.length?files.length+'개 파일 선택: '+files.map(f=>f.name).join(', '):'여러 파일을 한 번에 선택할 수 있습니다.';
  }
- input.addEventListener('change',()=>{droppedFiles=null;showSelected();});
+ document.getElementById('upload-dialog').addEventListener('close',()=>{
+  droppedFiles=null;form.reset();input.required=true;showSelected();uploadStatus.textContent='';
+ });
+ input.addEventListener('change',()=>{droppedFiles=null;input.required=true;showSelected();});
  document.addEventListener('paste',event=>{
   const dialog=document.getElementById('upload-dialog');
   const inFiles=location.hash.split('/')[0]==='#files';
@@ -294,7 +298,6 @@ window.NotificationPage = (function(){
      button.textContent='업로드 '+(index+1)+'/'+total+' · '+percent+'%';
      uploadStatus.textContent=file.name+' 업로드 중 ('+(index+1)+'/'+total+')';
     });
-    droppedFiles=null;input.value='';input.required=true;showSelected();
     document.getElementById('upload-dialog').close();await loadFiles().catch(error=>{console.warn('업로드 후 목록 갱신 실패',error);});
    });
   }catch(error){
@@ -935,7 +938,7 @@ async function loadList(date = '',strict=false) {
     if(stale())return;
     currentWorklogs = records;
     renderWorklogs(currentWorklogs);
-    window.CalendarWorklogBridge?.refresh(date,records);
+    window.CalendarWorklogBridge?.refresh(date);
   } catch (error) {
     if(stale())return;
     if(strict===true)throw error;

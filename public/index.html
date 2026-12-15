@@ -140,7 +140,11 @@
         <input type="file" id="file-input" multiple required>
         <small id="file-selection-status">여러 파일을 한 번에 선택할 수 있습니다.</small>
       </div>
-      <button type="submit" class="primary-btn upload-btn">업로드</button><p id="file-upload-status" class="dialog-error" role="alert"></p>
+      <p id="file-upload-status" class="dialog-error" role="alert"></p>
+      <div class="ui-writing-footer">
+        <button type="button" class="secondary-btn" data-writing-cancel>취소</button>
+        <button type="submit" class="primary-btn upload-btn">업로드</button>
+      </div>
     </form>
 </dialog>
 <dialog id="worklog-report-dialog" class="journal-dialog worklog-report-dialog" aria-labelledby="worklog-report-title">
@@ -314,8 +318,12 @@
     <p id="calendar-date-help">한국 시간 기준으로 등록됩니다.</p>
     <div class="form-field"><label for="calendar-reminder">알림</label><select id="calendar-reminder"><option value="">없음</option><option value="0">시작 시</option><option value="5">5분 전</option><option value="10">10분 전</option><option value="30">30분 전</option><option value="60">1시간 전</option><option value="1440">1일 전</option></select></div>
     <div class="form-field"><label for="calendar-description">일정 메모</label><textarea id="calendar-description" rows="4" maxlength="5000"></textarea></div>
-    <p id="calendar-event-error" class="calendar-error" role="alert"></p>
-    <div class="calendar-form-actions"><button type="button" id="calendar-event-delete" class="danger-btn" hidden>삭제</button><button type="button" id="calendar-event-cancel">취소</button><button type="submit" id="calendar-event-save" class="primary-btn">저장</button></div>
+    <div class="ui-writing-footer">
+      <p id="calendar-event-error" class="calendar-error" role="alert"></p>
+      <button type="button" id="calendar-event-delete" class="danger-btn" hidden>삭제</button>
+      <button type="button" id="calendar-event-cancel" class="secondary-btn">취소</button>
+      <button type="submit" id="calendar-event-save" class="primary-btn">저장</button>
+    </div>
   </form>
 </dialog>
 <div id="calendar-reminders" class="calendar-reminders" aria-live="polite"></div>

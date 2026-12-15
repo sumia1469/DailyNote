@@ -40,7 +40,28 @@ body .ui-action-menu .board-admin-danger,body .ui-action-menu .menu-danger{color
 body .ui-action-menu .app-icon{width:20px;height:20px;flex-shrink:0;margin:0}
 @media(max-width:600px){body .ui-writing-header,body .ui-writing-memo .memo-editor-header{height:56px;min-height:56px;grid-template-columns:114px minmax(0,1fr) 114px;padding:0 8px;gap:4px}body .ui-writing-header .shell-icon{width:36px;flex-basis:36px}body .ui-writing-header [type=submit]{padding:8px 12px}body .ui-writing-paper,body .ui-writing-memo .memo-paper{padding:18px 20px}body .ui-writing-paper #board-title,body .ui-writing-paper #notification-title{font-size:28px}body .ui-writing-paper #board-body{font-size:17px}body .ui-writing-tools{padding-left:12px;padding-right:12px}}
 
-body .ui-writing-paper #board-body:focus{outline:none}body .ui-writing-screen .calendar-form-actions{display:flex;justify-content:flex-end;gap:8px}
+body .ui-writing-paper #board-body:focus{outline:none}
+
+/* Keep the action pair in the visual viewport while only the paper scrolls. */
+body #upload-dialog.ui-writing-screen > form { margin:0; gap:0; }
+.ui-writing-screen .ui-writing-footer {
+  display:flex; flex:none; flex-wrap:wrap; justify-content:flex-end; gap:8px;
+  box-sizing:border-box; width:100%; border-top:1px solid var(--border-color);
+  padding:12px max(40px,calc((100% - 840px)/2)) max(12px,env(safe-area-inset-bottom));
+  background:var(--surface,#fff);
+}
+.ui-writing-footer > button {
+  flex:0 0 120px; min-width:0; min-height:44px; margin:0;
+  padding:10px 8px; border-radius:12px; font-size:16px; overflow-wrap:anywhere;
+}
+.ui-writing-footer > [role=alert] { flex:0 0 100%; margin:0; overflow-wrap:anywhere; }
+.ui-writing-footer > [role=alert]:empty { display:none; }
+.ui-writing-footer > .danger-btn { margin-right:auto; }
+@media(max-width:600px) {
+  .ui-writing-screen .ui-writing-footer { padding-inline:20px; }
+  .ui-writing-footer > button { flex:1 1 0; }
+  .ui-writing-footer > .danger-btn { flex-basis:100%; }
+}
 
 
 /* Pages use normal document sections; no dialog backdrop or modal top layer. */

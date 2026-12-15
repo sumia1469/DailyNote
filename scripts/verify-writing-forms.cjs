@@ -8,6 +8,20 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
  browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE_PATH,args:['--no-sandbox']});const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base);await page.locator('#username').fill('검토계정');await page.locator('#password').fill('local-password-123');await page.locator('.login-btn').click();await page.locator('#main-section').waitFor({state:'visible'});await page.waitForFunction(()=>document.getElementById('loading-overlay').hidden);
  async function full(id){assert.equal(await page.locator('#'+id).evaluate(x=>x.tagName),'SECTION',id+' is a page');assert.equal(await page.locator('#'+id).evaluate(x=>x.matches(':modal')),false);assert.equal(new URL(page.url()).searchParams.get('write'),id);assert.equal(await page.evaluate(()=>history.state.writingPage),id);const b=await page.locator('#'+id).boundingBox(),v=page.viewportSize();assert.equal(Math.round(b.x),0,id);assert.equal(Math.round(b.y),0,id);assert.equal(Math.round(b.width),v.width,id);assert.equal(Math.round(b.height),v.height,id);assert.equal(await page.locator('#'+id).evaluate(x=>getComputedStyle(x).borderRadius),'0px');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await themeAndEdgeScroll(id);}
+ async function checkFooter(id){
+  const host=page.locator('#'+id),footer=host.locator('.ui-writing-footer');
+  assert.equal(await host.locator('.ui-writing-header [type=submit]').count(),0);
+  assert.equal(await host.locator('[type=submit]').count(),1);
+  const cancel=await footer.getByRole('button',{name:'취소',exact:true}).boundingBox();
+  const submit=await footer.locator('[type=submit]').boundingBox();
+  const box=await host.boundingBox();
+  assert.ok(cancel && submit && cancel.x+cancel.width<=submit.x && Math.abs(cancel.y-submit.y)<1,id+' action pair');
+  assert.ok(cancel.height>=44 && submit.height>=44 && submit.x+submit.width<=box.width,id+' touch targets fit');
+  assert.ok(Math.abs((await footer.boundingBox()).y+(await footer.boundingBox()).height-(box.y+box.height))<1,id+' visible viewport footer');
+  await host.locator('.ui-writing-paper').evaluate(n=>n.scrollTop=n.scrollHeight);
+  assert.equal((await footer.locator('[type=submit]').boundingBox()).y,submit.y,id+' stationary action bar');
+  await host.locator('.ui-writing-paper').evaluate(n=>n.scrollTop=0);
+ }
  async function themeAndEdgeScroll(id){
   for(const theme of ['light','white','dark']){
    const result=await page.evaluate(({id,theme})=>{
@@ -37,6 +51,7 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
  if(id==='worklog-modal')assert.equal(await page.locator('#worklog-form').evaluate(x=>getComputedStyle(x).display),'flex');
  else assert.notEqual(await host.evaluate(x=>getComputedStyle(x).backgroundColor),'rgba(0, 0, 0, 0)',id+' opaque page');
  await page.evaluate(()=>{Object.defineProperty(visualViewport,'height',{configurable:true,get:()=>360});Object.defineProperty(visualViewport,'offsetTop',{configurable:true,get:()=>40});visualViewport.dispatchEvent(new Event('resize'));});
+ if(['calendar-event-dialog','upload-dialog','admin-upload-dialog'].includes(id))await checkFooter(id);
  const box=await host.boundingBox();assert.equal(Math.round(box.height),360,id+' keyboard height');assert.equal(Math.round(box.y),40,id+' keyboard offset');
  assert.ok(await paper.evaluate(x=>x.clientHeight>0&&x.getBoundingClientRect().bottom<=400),id+' paper remains bounded');
  if(process.env.UI_CAPTURE_DIR&&page.viewportSize().width===390){fs.mkdirSync(process.env.UI_CAPTURE_DIR,{recursive:true});await page.waitForFunction(()=>!document.getElementById('loading-overlay')||document.getElementById('loading-overlay').hidden);await page.screenshot({path:path.join(process.env.UI_CAPTURE_DIR,'keyboard-'+id+'.png')});}
@@ -46,16 +61,21 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
  for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
   await page.setViewportSize(viewport);await page.goto(base+'/#worklogs');await page.locator('#open-worklog-btn').click();await full('worklog-modal');await scrollAndKeyboard('worklog-modal');await page.locator('#todo').fill('첫 항목');await page.locator('#todo').fill('둘째 항목');await page.locator('#worklog-modal [aria-label="실행 취소"]').click();assert.equal(await page.locator('#todo').inputValue(),'첫 항목');await page.locator('#worklog-modal [aria-label="다시 실행"]').click();assert.equal(await page.locator('#todo').inputValue(),'둘째 항목');await capture('writing-journal');await page.locator('#modal-close-btn').click();
   await page.goto(base+'/#memos');await page.locator('#open-memo-btn').click();await full('memo-editor');await scrollAndKeyboard('memo-editor');await capture('writing-memo');await page.locator('#memo-close').click();
-  await page.goto(base+'/#calendar');await page.locator('#open-calendar-btn').click();await full('calendar-event-dialog');await scrollAndKeyboard('calendar-event-dialog');await capture('writing-calendar');await page.locator('#calendar-event-close').click();
+  await page.goto(base+'/#calendar');await page.locator('#open-calendar-btn').click();await full('calendar-event-dialog');await checkFooter('calendar-event-dialog');await scrollAndKeyboard('calendar-event-dialog');await capture('writing-calendar');await page.locator('#calendar-event-cancel').click();await page.locator('#calendar-event-dialog').waitFor({state:'hidden'});
   await page.goto(base+'/#boards/1');await page.locator('#board-create').click();await full('board-editor');await scrollAndKeyboard('board-editor');await page.locator('#board-title').fill('공통 작성 화면');await page.locator('#board-body').fill('본문 내용');assert.ok(await page.locator('#board-editor .editor-tools').isVisible());assert.ok(await page.locator('#board-undo').isVisible());await capture('writing-board');await page.locator('[data-board-close=board-editor]').first().click();
-  await page.goto(base+'/admin.html');await page.locator('#admin-create').click();await full('notification-dialog');await scrollAndKeyboard('notification-dialog');await page.locator('#notification-title').fill('공지 제목');await page.locator('#notification-message').fill('공지 내용');await page.route('**/api/admin/notifications',r=>r.request().method()==='POST'?r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'저장 실패 검증'})}):r.continue());await page.locator('#notification-form [type=submit]').click();await page.locator('#notification-form-error').filter({hasText:'저장 실패'}).waitFor();assert.equal(await page.locator('#notification-message').inputValue(),'공지 내용');await capture('writing-notice');await page.unroute('**/api/admin/notifications');await page.locator('[data-close-dialog=notification-dialog]').click();
+  await page.goto(base+'/admin.html');await page.locator('#admin-menu-toggle').click();await page.locator('[data-panel=notifications]').click();await page.locator('#admin-create').click();await full('notification-dialog');await scrollAndKeyboard('notification-dialog');await page.locator('#notification-title').fill('공지 제목');await page.locator('#notification-message').fill('공지 내용');await page.route('**/api/admin/notifications',r=>r.request().method()==='POST'?r.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'저장 실패 검증'})}):r.continue());await page.locator('#notification-form [type=submit]').click();await page.locator('#notification-form-error').filter({hasText:'저장 실패'}).waitFor();assert.equal(await page.locator('#notification-message').inputValue(),'공지 내용');await capture('writing-notice');await page.unroute('**/api/admin/notifications');await page.locator('[data-close-dialog=notification-dialog]').click();
   // Every menu create action opens a page, including management and uploads.
-  await page.goto(base+'/#files');await page.locator('#open-upload-btn').click();await full('upload-dialog');await page.goBack();await page.locator('#upload-dialog').waitFor({state:'hidden'});assert.equal(new URL(page.url()).hash,'#files');
+  await page.goto(base+'/#files');await page.locator('#open-upload-btn').click();await full('upload-dialog');await checkFooter('upload-dialog');await scrollAndKeyboard('upload-dialog');
+  await page.locator('#file-input').setInputFiles({name:'cancel.txt',mimeType:'text/plain',buffer:Buffer.from('cancel')});
+  await page.locator('#upload-dialog [data-writing-cancel]').click();await page.locator('#upload-dialog').waitFor({state:'hidden'});
+  await page.locator('#open-upload-btn').click();assert.equal(await page.locator('#file-input').evaluate(x=>x.files.length),0);
+  await page.goBack();await page.locator('#upload-dialog').waitFor({state:'hidden'});assert.equal(new URL(page.url()).hash,'#files');
   for (const [panel,id] of [['boards','board-manage-dialog'],['users','user-dialog'],['files','admin-upload-dialog']]) {
     await page.goto(base+'/admin.html');await page.waitForFunction(()=>window.AdminBoardContext?.user);
     await page.evaluate(key=>document.querySelector('[data-panel="'+key+'"]').click(),panel);
     await page.locator('#admin-create').click();await full(id);await capture('registration-'+panel);
     assert.ok(await page.locator('#'+id+' .ui-writing-header').isVisible());
+    if(panel==='files'){await checkFooter(id);await scrollAndKeyboard(id);}
     if(panel==='boards') {
       await page.locator('#board-manage-name').fill('페이지 등록 검사');
       await page.locator('#board-manage-description').fill('저장 실패에도 유지');

@@ -229,6 +229,9 @@ $('permission-form').addEventListener('submit',e=>{e.preventDefault();run(async(
  let droppedFiles=null;
  const selected=()=>droppedFiles||Array.from(input.files||[]);
  const show=()=>{const files=selected();hint.textContent=files.length?files.length+'개 파일 선택: '+files.map(file=>file.name).join(', '):'여러 파일을 선택하거나 끌어다 놓으세요.';};
+ $('admin-upload-dialog').addEventListener('close',()=>{
+  droppedFiles=null;form.reset();input.required=true;show();$('admin-upload-error').textContent='';
+ });
  input.addEventListener('change',()=>{droppedFiles=null;input.required=true;show();});
  ['dragenter','dragover'].forEach(type=>zone.addEventListener(type,event=>{
   if(!event.dataTransfer?.types?.includes('Files'))return;
@@ -253,7 +256,7 @@ $('permission-form').addEventListener('submit',e=>{e.preventDefault();run(async(
     if(error.completed?.length)await refresh();
     throw Error(error.message+(error.completed?.length?' · 앞의 '+error.completed.length+'개 파일은 등록되었습니다.':''));
    }
-   droppedFiles=null;form.reset();input.required=true;show();await refresh();
+   await refresh();
    status(files.length+'개 파일을 업로드했습니다.');
   });
  });

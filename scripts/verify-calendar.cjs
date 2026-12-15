@@ -29,7 +29,10 @@ const out=process.env.UI_CAPTURE_DIR||path.join(tmp,'captures');fs.mkdirSync(out
   const state=await page.locator('#calendar-more-dialog').evaluate(n=>{const r=n.getBoundingClientRect(),a=document.getElementById('open-calendar-more-btn').getBoundingClientRect();return {modal:n.matches(':modal'),role:n.getAttribute('role'),left:r.left,right:r.right,top:r.top,bottom:r.bottom,anchor:a.bottom,width:innerWidth,height:innerHeight};});
   assert.equal(state.modal,false,'calendar menu is nonmodal');assert.equal(state.role,'menu');assert.ok(state.left>=11&&state.right<=state.width-11&&state.bottom<=state.height-11);assert.ok(Math.abs(state.top-state.anchor-6)<2,'dropdown below header button');
   assert.equal(await page.locator('#calendar-more-close').count(),0);
-  await page.keyboard.press('End');assert.equal(await page.evaluate(()=>document.activeElement.dataset.calendarFilter),'files');await page.keyboard.press('Space');assert.equal(await page.locator('[data-calendar-filter=files]').isChecked(),false);assert.equal(await page.locator('[data-calendar-filter=files]').getAttribute('aria-checked'),'false');assert.equal(await page.locator('#calendar-more-dialog').evaluate(n=>n.open),true);assert.equal(await page.locator('#calendar-agenda a[href^="#files/"]').count(),0);await page.keyboard.press('Space');assert.equal(await page.locator('[data-calendar-filter=files]').isChecked(),true);assert.equal(await page.locator('[data-calendar-filter=files]').getAttribute('aria-checked'),'true');
+  await page.keyboard.press('End');
+  const extras=page.locator('#calendar-more-dialog [data-backup-extra]');
+  for(let i=await extras.count();i>0;i--)await page.keyboard.press('ArrowUp');
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.calendarFilter),'files');await page.keyboard.press('Space');assert.equal(await page.locator('[data-calendar-filter=files]').isChecked(),false);assert.equal(await page.locator('[data-calendar-filter=files]').getAttribute('aria-checked'),'false');assert.equal(await page.locator('#calendar-more-dialog').evaluate(n=>n.open),true);assert.equal(await page.locator('#calendar-agenda a[href^="#files/"]').count(),0);await page.keyboard.press('Space');assert.equal(await page.locator('[data-calendar-filter=files]').isChecked(),true);assert.equal(await page.locator('[data-calendar-filter=files]').getAttribute('aria-checked'),'true');
  }
  await page.click('#open-calendar-more-btn');await dropdown();await page.click('#open-calendar-more-btn');assert.equal(await page.locator('#calendar-more-dialog').evaluate(n=>n.open),false);await page.click('#open-calendar-more-btn');assert.equal(await page.locator('#calendar-notify').isVisible(),true);await page.keyboard.press('Escape');await page.waitForFunction(()=>document.getElementById('open-calendar-more-btn').getAttribute('aria-expanded')==='false');
  await page.click('#open-calendar-more-btn');await page.mouse.click(5,300);assert.equal(await page.locator('#calendar-more-dialog').evaluate(n=>n.open),false);
@@ -46,6 +49,36 @@ const out=process.env.UI_CAPTURE_DIR||path.join(tmp,'captures');fs.mkdirSync(out
  await jump('2026-10-01');for(const target of ['worklogs','files']){await page.locator('#calendar-agenda a[href="#'+target+'/1"]').click();await page.waitForFunction(()=>document.getElementById('shell-title').textContent==='참조 상세');if(target==='worklogs')await page.locator('#reference-detail-content').getByText('시안 검토',{exact:true}).waitFor();await page.click('#notification-back');await ready();assert.equal(await page.evaluate(()=>location.hash),'#calendar');}await page.locator('#calendar-agenda a[href="#memos/1"]').click();await page.waitForFunction(()=>document.getElementById('shell-title').textContent==='참조 상세');await page.click('#notification-back');await ready();assert.equal(await page.evaluate(()=>location.hash),'#calendar','Reference closes back to calendar');
  for(const mode of ['month','week','day']){await page.setViewportSize({width:390,height:844});await page.click('[data-calendar-view='+mode+']');await ready();await geometry();const lines=await page.locator('#calendar-agenda .cal-agenda-link').evaluateAll(nodes=>nodes.map(n=>({whiteSpace:getComputedStyle(n).whiteSpace,ellipsis:getComputedStyle(n).textOverflow,width:n.clientWidth,scroll:n.scrollWidth,title:n.title,text:n.textContent})));assert.ok(lines.length>=3);assert.ok(lines.every(n=>n.whiteSpace==='nowrap'&&n.ellipsis==='ellipsis'&&n.title===n.text));assert.ok(lines.some(n=>n.scroll>n.width),'long titles truncate');if(mode==='month'){const box=await page.locator('#calendar-grid').boundingBox();assert.ok(box.height<560,'compact mobile month');const prev=await page.locator('#calendar-prev').boundingBox(),title=await page.locator('#calendar-period').boundingBox(),next=await page.locator('#calendar-next').boundingBox();assert.ok(prev.x<title.x&&next.x>title.x+title.width-1,'arrows flank title');}await page.screenshot({path:path.join(out,'calendar-'+mode+'-mobile.png')});}
  await page.click('[data-calendar-view=month]');await ready();await page.click('#open-calendar-more-btn');await dropdown();await page.screenshot({path:path.join(out,'calendar-menu-mobile.png')});await page.keyboard.press('Escape');await page.click('#open-calendar-search-btn');await page.screenshot({path:path.join(out,'calendar-search-mobile.png')});await page.keyboard.press('Escape');await page.setViewportSize({width:320,height:568});await geometry();await page.screenshot({path:path.join(out,'calendar-month-small.png')});await page.setViewportSize({width:390,height:844});await page.click('#open-calendar-btn');await page.fill('#calendar-title','모바일 입력');await page.screenshot({path:path.join(out,'calendar-event-mobile.png')});assert.equal(await page.locator('#calendar-title').evaluate(n=>getComputedStyle(n).fontSize),'16px');for(const width of [390,320]){await page.setViewportSize({width,height:844});for(const allDay of [false,true]){await page.locator('#calendar-allday').setChecked(allDay);const fields=await page.evaluate(()=>{const reference=document.getElementById('calendar-title').getBoundingClientRect();return ['calendar-start','calendar-end'].map(id=>{const n=document.getElementById(id),r=n.getBoundingClientRect(),css=getComputedStyle(n);return {width:r.width,reference:reference.width,appearance:css.appearance,font:css.fontSize,type:n.type};});});for(const field of fields){assert.ok(Math.abs(field.width-field.reference)<1,'date input matches title width');assert.equal(field.appearance,'none');assert.equal(field.font,'16px');assert.equal(field.type,allDay?'date':'datetime-local');}assert.equal(await page.locator('#calendar-event-dialog').evaluate(n=>n.scrollWidth<=n.clientWidth),true,'date dialog has no horizontal overflow');await page.screenshot({path:path.join(out,'calendar-date-'+width+'-'+(allDay?'allday':'time')+'.png')});}}await page.setViewportSize({width:390,height:844});await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.getElementById('calendar-event-dialog').open);assert.equal(await page.locator('#calendar-event-dialog').evaluate(n=>n.open),false);
+ // Return from the calendar without reloading the page, including a month boundary.
+ const future=C.addDays(C.dateKey(),13),summary=page.locator('#calendar-worklog-bridge');
+ async function returnToList(){
+  await page.click('#sidebar-open');await page.click('[data-view=worklogs]');
+  await summary.waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('#calendar-worklog-bridge > div,#calendar-worklog-bridge > p'));
+ }
+ await page.click('#open-calendar-btn');
+ await page.fill('#calendar-title','다음 일정 확인');
+ await page.fill('#calendar-start',future+'T09:00');await page.fill('#calendar-end',future+'T10:00');
+ await page.click('#calendar-event-save');await ready();
+ await returnToList();
+ assert.ok((await summary.innerText()).includes(future+' 09:00 · 다음 일정 확인'));
+ assert.equal(await page.locator('.worklog-card').filter({hasText:'다음 일정 확인'}).count(),0);
+ await summary.locator('div').filter({hasText:'다음 일정 확인'}).getByText('캘린더 보기').click();await ready();
+ await page.locator('#calendar-agenda').getByText('다음 일정 확인',{exact:true}).click();
+ await page.fill('#calendar-title','변경한 일정 확인');await page.click('#calendar-event-save');await ready();
+ await returnToList();
+ assert.doesNotMatch(await summary.innerText(),/다음 일정 확인/);
+ const eventRow=summary.locator('div').filter({hasText:'변경한 일정 확인'});
+ await eventRow.getByText('TODO에 추가').click();
+ const linked=page.locator('.worklog-card').filter({hasText:'변경한 일정 확인'});
+ await linked.waitFor();assert.equal(await linked.locator('.card-date').textContent(),future);
+ await eventRow.getByText('캘린더 보기').click();await ready();
+ await page.locator('#calendar-agenda').getByText('변경한 일정 확인',{exact:true}).click();
+ await page.click('#calendar-event-delete');await page.click('#calendar-event-delete');await ready();
+ await returnToList();
+ assert.doesNotMatch(await summary.innerText(),/변경한 일정 확인/);
+ assert.equal(await linked.count(),1,'calendar removal leaves a manually added TODO intact');
+ await page.evaluate(()=>location.hash='calendar');await ready();
  // Late response cannot render after navigating away.
  await page.route('**/api/calendar?*',async route=>{await new Promise(r=>setTimeout(r,200));await route.continue().catch(()=>{});});await page.click('[data-calendar-view=month]');await page.evaluate(()=>location.hash='memos');await page.waitForTimeout(350);assert.equal(await page.locator('#view-calendar').isVisible(),false);assert.equal(await page.textContent('#shell-title'),'메모');await page.unroute('**/api/calendar?*');
  // Permissions and account isolation after relogin.

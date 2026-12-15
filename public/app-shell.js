@@ -37,6 +37,7 @@
     const route=location.hash.slice(1),boardRoute=/^boards(?:\/\d+(?:\/posts\/\d+)?)?$/.test(route),boardDetail=/^boards\/\d+\/posts\/\d+$/.test(route),detailId=route.match(/^notifications\/(\d+)$/)?.[1],ref=route.match(/^(files|memos|worklogs)\/([1-9]\d*)$/);
     let key=boardRoute?'boards':ref?ref[1]:detailId?'notifications':route;if(!ref&&!allowed.includes(key))key=allowed[0];
     const isNotice=Boolean(detailId&&key==='notifications'),isDetail=isNotice||Boolean(ref);
+    const enteringWorklogs=panels.worklogs.hidden && key==='worklogs' && !isDetail;
     Object.entries(panels).forEach(([id,panel])=>panel.hidden=isDetail||id!==key);detail.hidden=!isNotice;window.References.panel.hidden=!ref;back.hidden=!(isDetail||(boardDetail&&key==='boards'));opener.hidden=isDetail||(boardDetail&&key==='boards');
     document.querySelectorAll('[data-view]').forEach(node=>{if(node.dataset.view===key)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});
     UIShell.title(document.getElementById('shell-title'),isDetail?(ref?'참조 상세':'공지 상세'):menus.find(menu=>menu.id===key)?.title||'DailyNote');
@@ -48,6 +49,9 @@
     const canonical=boardRoute&&key==='boards'?route:ref?ref[0]:isNotice?'notifications/'+detailId:key;if(canonical&&location.hash!=='#'+canonical)history.replaceState(null,'','#'+canonical);
     window.JournalControls?.close();window.WorklogReport?.close();drawer.close();window.MemoApp?.activate(key,user);window.CalendarApp?.activate(key,user);window.BoardApp?.activate(key,user);
     window.DataTools?.activate();
+    // Restore the calendar summary without replacing worklog cards or unsaved edits.
+    if(enteringWorklogs)window.CalendarWorklogBridge?.refresh(currentFilterDate);
+    else if(panels.worklogs.hidden)window.CalendarWorklogBridge?.reset();
     scroll.activate(canonical||'empty',!isDetail?history.state?.referenceScroll:undefined);
     if(isDetail){document.getElementById('shell-title').setAttribute('tabindex','-1');document.getElementById('shell-title').focus();}
   }
