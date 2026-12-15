@@ -63,3 +63,52 @@
 .file-dropzone.is-drag-over{border-color:var(--primary,#2563eb);background:rgba(37,99,235,.08)}
 .file-dropzone input[type=file]{max-width:100%;width:100%}
 .file-dropzone small{display:block;margin-top:8px;overflow-wrap:anywhere}
+
+/* Management directory */
+#panel-home,#panel-numbering,#panel-appearance,#panel-permissions {max-width:1000px;margin:0 auto}
+#admin-groups > div {display:grid;gap:2px}
+#admin-groups h2 {font-size:12px;color:var(--muted);margin:14px 12px 4px}
+#admin-groups button,#admin-overview {display:flex;width:100%;gap:10px;align-items:center;justify-content:flex-start;min-height:44px;font-size:15px;padding:9px 12px}
+#admin-groups button[aria-current=page],#admin-overview[aria-current=page] {background:rgba(100,116,139,.14);font-weight:650}
+#admin-up {display:flex;align-items:center;justify-content:flex-start;min-height:44px;background:none;color:var(--muted);border:0;font:inherit;font-size:14px;padding:0 5px;margin-bottom:12px;cursor:pointer}
+.admin-find {display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 15px;color:var(--muted)}
+.admin-find input {flex:1;min-width:0;font:inherit;font-size:16px;color:var(--text);padding:14px 0;border:0;background:none}
+.admin-find:focus-within {outline:2px solid #7197d0}
+.admin-find input:focus {outline:none}
+#admin-catalog {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:24px 0 36px}
+#admin-catalog h2 {margin:0 0 10px 4px;font-size:16px;color:var(--text);letter-spacing:-.02em}
+#admin-catalog button {display:flex;align-items:center;gap:13px;width:100%;margin:0;min-height:74px;padding:13px 16px;border:1px solid var(--line);border-radius:0;background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+#admin-catalog button+button {margin-top:-1px}
+#admin-catalog button:nth-child(2 of :not([hidden])) {border-top-left-radius:18px;border-top-right-radius:18px}
+#admin-catalog button:nth-last-child(1 of :not([hidden])) {border-bottom-left-radius:18px;border-bottom-right-radius:18px}
+#admin-catalog button:hover {background:rgba(100,116,139,.07)}
+#admin-catalog button::after {content:'';flex:none;width:7px;height:7px;border-top:1.6px solid var(--muted);border-right:1.6px solid var(--muted);transform:rotate(45deg);margin-left:auto}
+#admin-catalog button>.app-icon {box-sizing:border-box;width:38px;height:38px;padding:9px;flex:none;background:#eaf1ff;color:#2855ad;border-radius:13px}
+#admin-catalog section:nth-child(2) .app-icon {background:#e0f5ed;color:#11654e}
+#admin-catalog section:nth-child(3) .app-icon {background:#f1ebff;color:#7543aa}
+#admin-catalog section:nth-child(4) .app-icon {background:#fff0dc;color:#935310}
+#admin-catalog strong,#admin-catalog small {display:block;line-height:1.45}
+#admin-catalog strong {font-size:16px;font-weight:650}
+#admin-catalog small {font-size:13px;margin-top:2px;color:var(--muted);word-break:keep-all}
+#numbering-form p,#numbering-form small {color:var(--muted);line-height:1.6;word-break:keep-all}
+#numbering-form select {font-size:16px;background:var(--surface);color:var(--text);border-color:var(--line)}
+.number-layout {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:22px 0;gap:20px}
+.number-layout .form-field {min-width:0}
+.number-demo,.rights-group {border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:18px}
+.number-demo strong {display:block;color:var(--muted);font-size:13px;margin-bottom:12px}
+#number-example div {padding:6px 0;font-size:16px;line-height:1.5;display:flex;align-items:center;gap:9px}
+#number-example div::before {content:'';width:15px;height:15px;border:1.5px solid var(--muted);border-radius:5px}
+#number-result:not(:empty) {border-left:3px solid #259775;padding-left:10px}
+.rights-group {padding:0;margin:10px 0}
+.rights-group summary {cursor:pointer;padding:15px;font-size:16px;font-weight:600}
+#permission-form .rights-group fieldset {border:0;min-width:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0 15px 15px;gap:8px}
+#permission-form .rights-group label {min-height:40px;display:flex;align-items:center;gap:8px}
+@media(max-width:700px){
+ #admin-catalog,.number-layout,#permission-form .rights-group fieldset {grid-template-columns:minmax(0,1fr)}
+ #admin-catalog {gap:20px;margin-top:18px}
+ #admin-catalog button {padding:11px 13px;min-height:68px}
+ #panel-home,#panel-numbering {padding:0 4px}
+}
+body .admin-shell .ui-header.compact-actions {grid-template-columns:54px minmax(0,1fr) 54px}
+.appearance-section {border-top:1px solid var(--line);margin-top:22px;padding-top:18px}
+.appearance-section h3 {font-size:16px;margin:0 0 16px}

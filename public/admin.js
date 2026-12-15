@@ -4,7 +4,7 @@ let licenseStatus,backupFileRecords=[];
 let me, directory=[], users=[], appearance={}, backgroundData=null, activePanel;
 let panelEpoch=0;
 const refreshDirty=new Set();
-document.querySelector('.admin-shell').addEventListener('input',()=>refreshDirty.add(activePanel));
+document.querySelector('.admin-shell').addEventListener('input',()=>{if(activePanel!=='home')refreshDirty.add(activePanel);});
 document.querySelector('.admin-shell').addEventListener('change',event=>{
  if(event.target.id!=='permission-user')refreshDirty.add(activePanel);
 });
@@ -35,7 +35,101 @@ function row(title,detail){const div=document.createElement('div');div.className
 function button(label,action,danger=false){const b=document.createElement('button');b.type='button';b.className=danger?'danger-btn':'secondary-btn';b.textContent=label;b.addEventListener('click',()=>run(action));return b;}
 async function run(action){status('');try{await busy(action);}catch(e){if(e.name!=='AbortError')status(e.message,true);}}
 function empty(container){if(!container.children.length){const p=document.createElement('p');p.textContent='등록된 항목이 없습니다.';container.appendChild(p);}}
-function showPanel(key){UIShell.dropdown.close();if(activePanel!==key){panelEpoch++;AppLoading.clear();AppLoading.run('불러오는 중입니다…',()=>new Promise(requestAnimationFrame));}adminScroll.capture();activePanel=key;const menu=UIConfig.menus.admin.find(menu=>menu.id===key);UIShell.title($('admin-title'),menu?.title||'관리페이지');UIShell.actions('admin',key,me?.permissions||{},[$('admin-create'),$('admin-search')]);document.querySelectorAll('.admin-panel').forEach(panel=>panel.hidden=panel.id!==menu?.panel);document.querySelectorAll('[data-panel]').forEach(button=>{if(button.dataset.panel===key)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});adminScroll.activate(key);window.DataTools?.activate();}
+const adminGroups=[
+ ['업무와 화면',[
+  ['numbering','TODO·익일 계획 자동 번호와 글머리표','숫자 그리스 로마 기호 순번 없음'],
+  ['appearance','글꼴, 화면 모드, 로그인 배경과 로딩','다크 테마 폰트']]],
+ ['계정과 권한',[
+  ['users','가입 승인, 사용자 정보와 비밀번호','계정 등록 초기화'],
+  ['permissions','사용자별 역할과 기능 접근 범위','관리자 권한']]],
+ ['게시물과 파일',[
+  ['boards','공유게시판, 분류와 메뉴 순서','카테고리'],
+  ['notifications','공지 등록과 읽음 상태','알림'],
+  ['files','사용자 파일 조회와 관리','업로드 다운로드']]],
+ ['데이터와 운영',[
+  ['backups','자료 내보내기와 복원','ZIP'],
+  ['storage','저장소 상태와 연결 설정','데이터베이스 Neon 로컬'],
+  ['logs','접속 기록과 변경 이력','오류 감사']]]
+];
+function buildCatalog(){
+ $('admin-overview').dataset.panel='home';
+ for(const [title,items] of adminGroups){
+  const group=document.createElement('section'),nav=document.createElement('div');
+  for(const parent of [group,nav]){
+   parent.hidden=true;
+   const caption=document.createElement('h2');caption.textContent=title;parent.append(caption);
+  }
+  for(const [id,description,keywords] of items){
+   const menu=UIConfig.menus.admin.find(item=>item.id===id);
+   const link=document.createElement('button');
+   link.type='button';link.dataset.panel=id;link.dataset.icon=menu.icon;
+   link.textContent=menu.title;link.hidden=true;nav.append(link);
+   const card=document.createElement('button');
+   card.type='button';card.dataset.open=id;card.hidden=true;
+   card.dataset.keywords=[title,menu.title,description,keywords].join(' ').toLowerCase();
+   const label=document.createElement('span'),name=document.createElement('strong'),hint=document.createElement('small');
+   name.textContent=menu.title;hint.textContent=description;label.append(name,hint);
+   card.append(AppIcons.make(menu.icon),label);
+   card.addEventListener('click',()=>{if(!link.hidden)link.click();});
+   group.append(card);
+  }
+  $('admin-groups').append(nav);$('admin-catalog').append(group);
+ }
+ $('admin-up').addEventListener('click',()=>$('admin-overview').click());
+ $('admin-filter').addEventListener('input',filterCatalog);
+}
+function filterCatalog(){
+ const words=$('admin-filter').value.toLowerCase().trim().split(/\s+/);
+ for(const card of $('admin-catalog').querySelectorAll('[data-open]')){
+  card.hidden=document.querySelector('[data-panel="'+card.dataset.open+'"]').hidden||
+    !words.every(word=>card.dataset.keywords.includes(word));
+ }
+ for(const group of document.querySelectorAll('#admin-groups > div,#admin-catalog > section')){
+  group.hidden=!group.querySelector('button:not([hidden])');
+ }
+ $('admin-no-match').hidden=Boolean($('admin-catalog').querySelector('button:not([hidden])'));
+}
+buildCatalog();
+
+const numberMode=$('numbering-mode');
+for(const [value,label] of WorklogSections.numberingModes)numberMode.add(new Option(label,value));
+function numberPreview(){
+ const sample=$('number-example');sample.replaceChildren();
+ for(const [path,title] of [[[1],'주간 회의 준비'],[[1,1],'자료 검토'],[[1,2],'일정 공유'],[[2],'보고서 작성']]){
+  const line=document.createElement('div');
+  line.style.paddingLeft=(path.length-1)*22+'px';
+  const prefix=WorklogSections.itemNumber(path,numberMode.value);
+  line.textContent=prefix?prefix+' '+title:title;
+  sample.append(line);
+ }
+}
+function lockNumbering(locked){
+ for(const control of $('numbering-form').elements)control.disabled=locked;
+}
+numberMode.addEventListener('change',()=>{numberPreview();$('number-result').textContent='';});
+$('number-clear').addEventListener('click',()=>{
+ numberMode.value='none';numberMode.dispatchEvent(new Event('change',{bubbles:true}));
+});
+$('numbering-form').addEventListener('submit',event=>{
+ event.preventDefault();
+ if(numberMode.disabled||activePanel!=='numbering')return;
+ const epoch=panelEpoch;
+ lockNumbering(true);
+ run(async()=>{
+  try{
+   const saved=await api('/api/admin/settings','PUT',{todoNumbering:numberMode.value});
+   if(epoch!==panelEpoch)return;
+   SiteSettings.apply(saved);refreshDirty.delete('numbering');
+   $('number-result').textContent='저장했습니다. 일일리스트를 다시 열면 적용됩니다.';
+  }finally{if(epoch===panelEpoch)lockNumbering(false);}
+ });
+});
+
+function showPanel(key){
+ $('admin-up').hidden=key==='home';
+ document.querySelector('.admin-header').classList.toggle('compact-actions',!['notifications','files'].includes(key));
+ if(key==='numbering'){lockNumbering(true);$('number-result').textContent='';}
+ UIShell.dropdown.close();if(activePanel!==key){panelEpoch++;AppLoading.clear();AppLoading.run('불러오는 중입니다…',()=>new Promise(requestAnimationFrame));}adminScroll.capture();activePanel=key;const menu=UIConfig.menus.admin.find(menu=>menu.id===key);UIShell.title($('admin-title'),menu?.title||'관리 홈');UIShell.actions('admin',key,me?.permissions||{},[$('admin-create'),$('admin-search')]);document.querySelectorAll('.admin-panel').forEach(panel=>panel.hidden=panel.id!==(menu?.panel||'panel-home'));document.querySelectorAll('[data-panel]').forEach(button=>{if(button.dataset.panel===key)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});adminScroll.activate(key);window.DataTools?.activate();}
 
 function renderLicenseStatus(){
  const list=$('admin-users');if(!list)return;
@@ -53,10 +147,12 @@ async function refresh(reload=true){
  me=await api('/api/auth/me');if(me.mustChangePassword){location.replace('/change-password.html');return;}licenseStatus=await api('/api/license');
  if(licenseStatus.overLimit && !['users','permissions','storage'].includes(activePanel)) activePanel=me.permissions.users?'users':'permissions';
  window.AccountMenu.configure(me);
- const allowed=UIConfig.allowed('admin',me.permissions).map(menu=>menu.id);document.querySelectorAll('[data-panel]').forEach(b=>b.hidden=!allowed.includes(b.dataset.panel));
+ const allowed=UIConfig.allowed('admin',me.permissions).map(menu=>menu.id);if(allowed.length)allowed.unshift('home');
+ document.querySelectorAll('[data-panel]').forEach(b=>b.hidden=!allowed.includes(b.dataset.panel));
+ filterCatalog();
  if(!allowed.length){$('admin-create').hidden=true;$('admin-search').hidden=true;$('admin-title').textContent='관리페이지';document.querySelectorAll('.admin-panel').forEach(p=>p.hidden=true);status('관리페이지에 접근할 권한이 없습니다.',true);return;}
  showPanel(allowed.includes(activePanel)?activePanel:allowed[0]);window.DataTools?.configure(me);if(['backups','logs'].includes(activePanel))await window.AdminOperations?.refresh(activePanel);
- if(me.permissions.boards)await window.BoardAdmin?.load();
+ if(activePanel==='boards'&&me.permissions.boards)await window.BoardAdmin?.load();
  if(['files','users','permissions'].includes(activePanel))directory=await api('/api/admin/directory');
  if((activePanel==='users'||activePanel==='permissions')&&(me.permissions.users||me.permissions.permissions)){users=await api('/api/admin/'+(me.permissions.users?'users':'permissions'));
  renderLicenseStatus();options($('permission-user'),users);setPermissionForm();}
@@ -68,6 +164,11 @@ async function refresh(reload=true){
  }
  if(activePanel==='files'&&me.permissions.files){const files=await api('/api/admin/files');backupFileRecords=files;window.DataTools?.setFiles(files);const list=$('admin-files');UIShell.dropdown.close();list.replaceChildren(...files.map(fileRow));empty(list);}
  if(activePanel==='users'&&me.permissions.users){const pendingUsers=users.filter(user=>user.approval==='pending');$('approval-count').textContent=pendingUsers.length;const requests=$('admin-approvals');requests.replaceChildren();pendingUsers.forEach(user=>{const r=row(user.username,'승인 대기 · '+(user.createdAt?new Date(user.createdAt).toLocaleDateString('ko-KR'):''));r.actions.append(button('승인',async()=>{await api('/api/admin/users/'+user.id+'/approve','POST',{});await refresh();status('가입신청을 승인했습니다. 이제 로그인할 수 있습니다.');}),button('반려',async()=>{if(!confirm('이 가입신청을 반려할까요?'))return;await api('/api/admin/users/'+user.id+'/reject','POST',{});await refresh();status('가입신청을 반려했습니다.');},true));requests.appendChild(r.div);});empty(requests);const list=$('admin-users');UIShell.dropdown.close();list.replaceChildren();users.forEach(user=>list.appendChild(userRow(user)));empty(list);}
+ if(activePanel==='numbering'&&me.permissions.appearance){
+  const values=await api('/api/admin/settings');
+  numberMode.value=values.todoNumbering||'none';
+  numberPreview();lockNumbering(false);
+ }
  if(activePanel==='appearance'&&me.permissions.appearance){const values=await api('/api/admin/settings');backgroundData=null;$('background-file').value='';setAppearance(values);}
  refreshDirty.delete(activePanel);
 }
@@ -173,7 +274,7 @@ $('notice-search-form').addEventListener('submit',event=>{event.preventDefault()
 $('notice-search-all').addEventListener('click',()=>{noticeFilters={query:'',recipient:'',read:''};$('notice-search-form').reset();$('notice-search-dialog').close();adminScroll.activate('notifications',0);run(()=>loadNotices(true));});
 
 function fileData(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('파일을 읽지 못했습니다.'));reader.readAsDataURL(file);});}
-for(const b of document.querySelectorAll('[data-panel]'))b.addEventListener('click',()=>{noticeVersion++;noticeLoading=false;noticeObserver?.disconnect();showPanel(b.dataset.panel);run(()=>refresh(false));});
+for(const b of document.querySelectorAll('[data-panel]'))b.addEventListener('click',()=>{if(b.hidden)return;noticeVersion++;noticeLoading=false;noticeObserver?.disconnect();showPanel(b.dataset.panel);run(()=>refresh(false));});
 $('notification-reset').addEventListener('click',()=>{$('notification-dialog').close();});
 function openNotificationDialog(note){const form=$('notification-form');form.reset();const f=form.elements;f.id.value=note?.id||'';f.userId.value='all';f.title.value=note?.title||'';f.message.value=note?.message||'';$('notice-target-hint').textContent=note&&!note.shared?'기존 개별 공지는 원래 게시 대상에게 수정 내용이 적용됩니다.':'모든 사용자가 함께 보는 공지입니다. 수정하면 사용자별 읽음 상태가 초기화됩니다.';$('notification-dialog-title').textContent=note?'공지 수정':'공지 등록';$('notification-form-error').textContent='';$('notification-dialog').showModal();$('notification-message').focus();}
 $('admin-create').addEventListener('click',()=>{if(!me?.permissions[activePanel])return;if(activePanel==='notifications')openNotificationDialog();else if(activePanel==='files'){$('admin-upload-form').reset();$('admin-upload-error').textContent='';$('admin-upload-dialog').showModal();}else if(activePanel==='users')openUserDialog();});

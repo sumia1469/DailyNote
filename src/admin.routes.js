@@ -7,7 +7,8 @@ const {keys, basicKeys, roleOf, safeUser, rightsOf} = require('./permissions');
 const storage = require('./file-storage');
 const {downloadHandler,removeStored}=require('./upload.routes');
 const LoadingMotion=require('../public/loading-motion');
-const defaults = {fontFamily:'system',fontSize:16, spacing:'normal', theme:'light', background:'autumn',loadingMotion:LoadingMotion.defaultId};
+const {numberingModes}=require('../public/worklog-sections');
+const defaults = {todoNumbering:'none',fontFamily:'system',fontSize:16, spacing:'normal', theme:'light', background:'autumn',loadingMotion:LoadingMotion.defaultId};
 const publicSettings = record => ({...defaults, ...(record?.values || {}),
   backgroundUrl:record?.imageData ? '/api/background/1?v=' + encodeURIComponent(record.updatedAt) : null});
 async function settingsHandler(req,res) {
@@ -138,6 +139,10 @@ async function adminRouter(req,res,auth) {
     if(method==='GET')return sendJson(res,200,publicSettings(current));
     if(method==='PUT') {
       const values={...defaults,...current?.values};
+      if(body.todoNumbering!==undefined){
+        if(!numberingModes.some(([mode])=>mode===body.todoNumbering))return sendJson(res,400,{message:'지원하지 않는 번호 형식입니다.'});
+        values.todoNumbering=body.todoNumbering;
+      }
       if(body.fontFamily!==undefined){if(!['system','sans','serif'].includes(body.fontFamily))return sendJson(res,400,{message:'잘못된 폰트입니다.'});values.fontFamily=body.fontFamily;}
       if(body.fontSize!==undefined){const n=Number(body.fontSize);if(![14,16,18,20].includes(n))return sendJson(res,400,{message:'잘못된 글자 크기입니다.'});values.fontSize=n;}
       if(body.spacing!==undefined){if(!['compact','normal','comfortable'].includes(body.spacing))return sendJson(res,400,{message:'잘못된 간격입니다.'});values.spacing=body.spacing;}

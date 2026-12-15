@@ -1,19 +1,25 @@
 (function(root){
  const numberingModes = [
+  ['none', '없음'],
+  ['arabic', '아라비아 숫자 (1. / 2. / 3.)'],
+  ['paren', '숫자와 괄호 · 1) 2) 3)'],
   ['decimal', '계층 번호 (1. / 1.1. / 1.1.1.)'],
   ['mixed', '혼합 번호 · 1. / 1-1. / 1)'],
-  ['arabic', '아라비아 숫자 (1. / 2. / 3.)'],
+  ['roman', '로마 숫자 (I. / II. / III.)'],
+  ['romanLower', '로마 소문자 (i. / ii. / iii.)'],
+  ['greek', '그리스 문자 (α. / β. / γ.)'],
+  ['greekUpper', '그리스 대문자 (Α. / Β. / Γ.)'],
   ['hangul', '한글 가나다 (가. / 나. / 다.)'],
   ['jamo', '한글 자음 (ㄱ. / ㄴ. / ㄷ.)'],
   ['upper', '영문 대문자 (A. / B. / C.)'],
   ['lower', '영문 소문자 (a. / b. / c.)'],
-  ['roman', '로마 숫자 (I. / II. / III.)'],
   ['dot', '점 (•)'],
   ['circle', '빈 원 (○)'],
-  ['square', '네모 (■)'],
-  ['none', '번호 없음']
+  ['square', '네모 (■)']
  ];
  const alphabets = {
+  greek: 'αβγδεζηθικλμνξοπρστυφχψω',
+  greekUpper: 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ',
   hangul: '가나다라마바사아자차카타파하',
   jamo: 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ',
   upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
@@ -25,10 +31,10 @@
   [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'],
   [5, 'V'], [4, 'IV'], [1, 'I']
  ];
- let numberingStyle = 'decimal';
+ let numberingStyle = 'none';
 
  function setNumberingStyle(style) {
-  numberingStyle = numberingModes.some(([value]) => value === style) ? style : 'decimal';
+  numberingStyle = numberingModes.some(([value]) => value === style) ? style : 'none';
   return numberingStyle;
  }
 
@@ -51,11 +57,13 @@
   return label;
  }
 
- function itemNumber(path, style = 'decimal') {
+ function itemNumber(path, style = numberingStyle) {
   const index = path.at(-1);
   if (style === 'none') return '';
   if (Object.hasOwn(bullets, style)) return bullets[style];
   if (Object.hasOwn(alphabets, style)) return letters(index, alphabets[style]) + '.';
+  if (style === 'paren') return index + ')';
+  if (style === 'romanLower') return roman(index).toLowerCase() + '.';
   if (style === 'roman') return roman(index) + '.';
   if (style === 'arabic') return index + '.';
   if (style === 'mixed') {
@@ -81,12 +89,53 @@
    if(document.querySelector('[data-todo-editing],[data-todo-saving]'))return;
    const card=section.closest('.worklog-card');card.dataset.todoEditing='true';
    const dialog=document.createElement('dialog');dialog.className='journal-dialog section-entry-dialog';dialog.dataset.uiBound='true';dialog.setAttribute('aria-label',title+' 항목 추가');
-   const form=document.createElement('form');form.className='todo-inline-editor';const label=document.createElement('label');label.textContent=title+' 새 항목';const input=document.createElement('textarea');input.rows=3;input.setAttribute('aria-label',title+' 새 항목');label.append(input);
-   const error=document.createElement('p');error.className='todo-inline-message';error.setAttribute('role','status');const actions=document.createElement('div');actions.className='journal-dialog-actions';const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary-btn';cancel.textContent='취소';const save=document.createElement('button');save.type='submit';save.className='primary-btn';save.textContent='등록';actions.append(cancel,save);form.append(label,error,actions);dialog.append(form);document.body.append(dialog);
-   let busy=false;function close(){if(busy)return;delete card.dataset.todoEditing;dialog.close();dialog.remove();if(add.isConnected)add.focus({preventScroll:true});}
-   cancel.addEventListener('click',close);dialog.addEventListener('cancel',event=>{event.preventDefault();close();});dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))close();});
-   form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const added=services.parse(input.value);if(!added.length){error.textContent='내용을 입력하세요.';input.focus();return;}busy=true;save.disabled=cancel.disabled=input.disabled=true;card.dataset.todoSaving='true';try{await persist([...model.todo,...added]);busy=false;close();}catch(e){error.textContent=e.message||'등록하지 못했습니다.';}finally{busy=false;delete card.dataset.todoSaving;save.disabled=cancel.disabled=input.disabled=false;}});
-   EditorAddMenu.attachFiles(actions,input);
+   const form=document.createElement('form');form.className='todo-inline-editor';
+   const input=document.createElement('textarea');input.rows=2;
+   input.placeholder='내용을 입력하세요';input.setAttribute('aria-label',title+' 새 항목');
+   const error=document.createElement('p');error.className='todo-inline-message';error.setAttribute('role','status');
+   const actions=document.createElement('div');
+   const cancel=document.createElement('button'),save=document.createElement('button');
+   save.type='submit';
+   form.append(input,error,actions);
+   const voice=TodoInline.composer(form,input,actions,save,cancel,'등록');
+   const plus=EditorAddMenu.attachFiles(actions,input);
+   dialog.append(form);document.body.append(dialog);
+   let busy=false;
+   function close(){
+    delete card.dataset.todoEditing;dialog.close();dialog.remove();
+    if(add.isConnected)add.focus({preventScroll:true});
+   }
+   function requestClose(){
+    voice?.cancel();
+    if(!busy&&TodoInline.discard(input.value.trim()))close();
+   }
+   cancel.addEventListener('click',requestClose);
+   dialog.addEventListener('cancel',event=>{event.preventDefault();requestClose();});
+   dialog.addEventListener('click',event=>{
+    const r=dialog.getBoundingClientRect();
+    if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))requestClose();
+   });
+   input.addEventListener('keydown',event=>{
+    if(!event.isComposing&&event.key==='Enter'&&(event.ctrlKey||event.metaKey)){
+     event.preventDefault();form.requestSubmit();
+    }
+   });
+   form.addEventListener('submit',async event=>{
+    event.preventDefault();if(busy||form.dataset.dictating)return;
+    const added=services.parse(input.value);
+    if(!added.length){error.textContent='내용을 입력하세요.';input.focus();return;}
+    busy=true;save.disabled=cancel.disabled=input.disabled=true;
+    const mic=form.querySelector('.voice-mic');
+    if(mic)mic.disabled=true;
+    if(plus)plus.disabled=true;
+    save.setAttribute('aria-busy','true');card.dataset.todoSaving='true';
+    try{await persist([...model.todo,...added]);close();}
+    catch(e){error.textContent=e.message||'등록하지 못했습니다.';}
+    finally{
+     busy=false;delete card.dataset.todoSaving;save.disabled=cancel.disabled=input.disabled=false;
+     save.removeAttribute('aria-busy');if(plus)plus.disabled=false;if(mic)mic.disabled=false;
+    }
+   });
    dialog.showModal();input.focus();
   });}
   function append(items, parentPath = []) {

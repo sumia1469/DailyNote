@@ -52,7 +52,9 @@ function showLoginScreen() {
 }
 
 async function showMainScreen() {
-  const response = await authFetch('/api/auth/me');
+  const owner=token;
+  const [response,screen]=await Promise.all([authFetch('/api/auth/me'),window.SiteSettings.ready]);
+  if(!owner||token!==owner)return false;
   if (!response.ok) return false;
   const user = await response.json();
   if (user.mustChangePassword) {
@@ -69,14 +71,13 @@ async function showMainScreen() {
   document.getElementById('upload-form').hidden=!canUse('fileUpload');
   document.querySelector('.search-panel').hidden=!canUse('worklogRead');
   document.getElementById('worklog-list').hidden=!canUse('worklogRead');
-  document.getElementById('worklog-report-open').hidden = !canUse('worklogRead');
   document.getElementById('file-list').hidden=!canUse('fileRead');
   if(!canUse('worklogRead')){currentWorklogs=[];selectedWorklogIds.clear();document.getElementById('worklog-list').replaceChildren();}
   if(!canUse('fileRead'))document.getElementById('file-list').replaceChildren();
   document.getElementById('open-worklog-btn').hidden=!canUse('worklogCreate');
   document.getElementById('duplicate-worklog-btn').hidden=true;
   updateCopyButton();
-  window.AppShell?.configure(user);
+  window.AppShell?.configure({...user,todoNumbering:screen.todoNumbering});
   return true;
 }
 

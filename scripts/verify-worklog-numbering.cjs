@@ -44,8 +44,6 @@ async function verify() {
     const todos = field('todo');
     const numbers = todos.locator('.worklog-item-number');
     const names = todos.locator('.todo-text-btn');
-    const dialog = page.locator('#todo-numbering-dialog');
-    const selector = dialog.locator('select');
     async function login(username) {
       await page.locator('#username').fill(username);
       await page.locator('#password').fill(password);
@@ -53,22 +51,17 @@ async function verify() {
       await todos.waitFor();
       await page.locator('#loading-overlay').waitFor({state:'hidden'});
     }
-    async function settings() {
-      if (!await page.locator('#app-sidebar').evaluate(element => element.classList.contains('is-open'))) {
-        await page.locator('#sidebar-open').click();
-      }
-      await page.locator('#account-settings-open').click();
-      await page.getByRole('menuitem', {name:'TODO 번호 표시', exact:true}).click();
-      await dialog.waitFor();
-    }
     async function selectStyle(style) {
-      await settings();
-      await selector.selectOption(style);
-      await dialog.getByRole('button', {name:'저장', exact:true}).click();
-      await dialog.waitFor({state:'hidden'});
+      const record = {values:{todoNumbering:style}};
+      if(await ds.findOne('site_settings', row => row.id === 1)) await ds.update('site_settings',1,record);
+      else await ds.insert('site_settings',record);
+      await page.reload();
+      await todos.waitFor();
     }
 
     await login(user.username);
+    assert.deepEqual(await numbers.allTextContents(), []);
+    await selectStyle('decimal');
     assert.deepEqual(await numbers.allTextContents(), ['1.', '1.1.', '1.1.1.', '2.', '3.']);
     assert.deepEqual(await names.allTextContents(), ['메인', '자식', '손자', '두 번째', '세 번째']);
     assert.deepEqual(await field('nextDayPlan').locator('.worklog-item-number').allTextContents(), ['1.']);
@@ -76,6 +69,10 @@ async function verify() {
     assert.equal(await field('memo').locator('.worklog-item-number').count(), 0);
 
     const modes = {
+      greek:['α.','α.','α.','β.','γ.'],
+      greekUpper:['Α.','Α.','Α.','Β.','Γ.'],
+      paren:['1)','1)','1)','2)','3)'],
+      romanLower:['i.','i.','i.','ii.','iii.'],
       mixed: ['1.', '1-1.', '1)', '2.', '3.'],
       arabic: ['1.', '1.', '1.', '2.', '3.'],
       hangul: ['가.', '가.', '가.', '나.', '다.'],
@@ -97,7 +94,6 @@ async function verify() {
 
     // Changing sibling order also changes every descendant's number.
     await selectStyle('decimal');
-    await page.locator('#sidebar-close').click();
     await todos.locator('.todo-drag-handle').first().press('Alt+ArrowDown');
     await page.waitForFunction(() => document.querySelector('[data-worklog-field="todo"] .todo-text-btn').textContent === '두 번째');
     assert.deepEqual(await numbers.allTextContents(), ['1.', '2.', '2.1.', '2.1.1.', '3.']);
@@ -135,15 +131,8 @@ async function verify() {
 
     await page.setViewportSize({width:390, height:844});
     await selectStyle('roman');
-    await page.locator('#sidebar-close').click();
     assert.deepEqual(await numbers.allTextContents(), ['I.', 'I.', 'I.', 'II.', 'II.', 'I.']);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    await settings();
-    const bounds = await dialog.boundingBox();
-    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390);
-    await selector.selectOption('square');
-    await page.keyboard.press('Escape');
-    await dialog.waitFor({state:'hidden'});
     await page.reload();
     await todos.waitFor();
     assert.equal(await numbers.first().textContent(), 'I.');
@@ -152,9 +141,9 @@ async function verify() {
     await page.locator('#account-settings-open').click();
     await page.getByRole('menuitem', {name:'로그아웃', exact:true}).click();
     await login(secondUser.username);
-    assert.deepEqual(await numbers.allTextContents(), ['1.']);
+    assert.deepEqual(await numbers.allTextContents(), ['I.']);
     assert.deepEqual(errors, []);
-    console.log('PASS: numbering modes, legacy display, reorder, add, indent, delete, mobile, reload and account isolation.');
+    console.log('PASS: numbering modes, legacy display, reorder, add, indent, delete, mobile, reload and shared settings.');
   } finally {
     await browser?.close();
     if (server.listening) await new Promise(resolve => server.close(resolve));

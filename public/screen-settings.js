@@ -1,5 +1,5 @@
 (function () {
-  const defaults={fontFamily:'system',fontSize:16,spacing:'normal',theme:'light',background:'autumn',backgroundUrl:null,loadingMotion:'petal'};
+  const defaults={todoNumbering:'none',fontFamily:'system',fontSize:16,spacing:'normal',theme:'light',background:'autumn',backgroundUrl:null,loadingMotion:'petal'};
   function apply(input,options={}) {
     const value={...defaults,...input};
     value.loadingMotion=window.LoadingMotion?LoadingMotion.normalize(value.loadingMotion):'petal';
@@ -20,6 +20,5 @@
     return defaults;
   }
   try{apply(JSON.parse(localStorage.getItem('dailynote-screen-settings')||'null'));}catch{apply(defaults);}
-  window.SiteSettings={apply,load};
-  load();
+  window.SiteSettings={apply,load,ready:load()};
 })();

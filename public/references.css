@@ -34,6 +34,7 @@
 .todo-drop-before {box-shadow:0 -3px #2563eb}
 .todo-drop-after {box-shadow:0 3px #2563eb}
 .todo-drag-status {font-size:13px;color:var(--danger,#b91c1c);margin:4px 0}
+.todo-item.is-inline-editing > input[type="checkbox"],
 .todo-item.is-inline-editing > .worklog-item-number,
 .todo-item.is-inline-editing > .todo-menu-trigger.shell-icon {display:none!important}
 [data-todo-editing] .todo-drag-handle {display:none}
@@ -104,3 +105,71 @@ body.todo-drag-active .todo-list,body.todo-drag-active .todo-item,body.todo-drag
 #reference-status {overflow-wrap:anywhere}
 #editor-add-dialog button[hidden] {display:none!important}
 .section-entry-dialog .todo-add-trigger {margin-right:auto}
+
+/* Inline editing and quick entry share one composer. */
+.todo-composer {
+ box-sizing:border-box; min-width:0; padding:6px;
+ border:1px solid var(--line); border-radius:22px;
+ background:var(--surface); color:var(--text); font-weight:400;
+ box-shadow:0 3px 12px #12182609;
+}
+.todo-composer:focus-within {border-color:var(--muted);box-shadow:0 3px 14px #12182610}
+.section-entry-dialog.journal-dialog {padding:0;border:0;border-radius:22px}
+.todo-composer .composer-top,.todo-composer .composer-actions {
+ display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0;flex-wrap:nowrap;
+}
+.composer-top span {font-size:13px;font-weight:500;color:var(--muted);padding-left:9px}
+.todo-composer textarea:not(.todo-inline-draft textarea) {
+ box-sizing:border-box;display:block;width:100%;min-height:52px;max-height:32dvh;
+ padding:2px 9px 6px;line-height:1.5;resize:none;border:0;border-radius:8px;
+ outline:none;box-shadow:none;background:transparent;color:inherit;font-weight:400;
+ overflow-y:auto;overflow-wrap:anywhere;
+}
+.todo-composer .composer-actions > button,.todo-composer .composer-close {
+ display:grid;place-items:center;box-sizing:border-box;flex:0 0 44px;
+ width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;
+ background:transparent;color:inherit;cursor:pointer;touch-action:manipulation;
+}
+.todo-composer .composer-close .app-icon {
+ box-sizing:border-box;width:28px;height:28px;padding:5px;
+ border-radius:50%;background:rgba(128,128,128,.14);stroke-width:2.2;
+}
+.todo-composer .todo-add-trigger .app-icon {width:26px;height:26px;stroke-width:2}
+.todo-composer .composer-actions .composer-send {margin-left:auto;color:#352600;background:#ffc514}
+.todo-composer .composer-actions > button:active,.todo-composer .composer-close:active {transform:scale(.94)}
+.todo-composer .composer-send:disabled {opacity:.55;cursor:wait}
+.todo-composer .todo-inline-message {margin:4px 9px;font-weight:400}
+dialog.todo-inline-add-menu,dialog.editor-add-dialog {
+ box-sizing:border-box;width:min(256px,calc(100vw - 24px));padding:9px;
+ background:var(--surface);color:var(--text);border:1px solid var(--line);
+ border-radius:31px;box-shadow:0 10px 36px #11182722,0 2px 6px #11182708;
+ font-weight:400;overflow:auto;overscroll-behavior:contain;
+}
+dialog.todo-inline-add-menu::backdrop,dialog.editor-add-dialog::backdrop {background:#00000005;backdrop-filter:none}
+dialog.todo-inline-add-menu button.has-app-icon,dialog.editor-add-dialog button.has-app-icon {
+ min-height:56px;padding:8px 12px;gap:13px;border-radius:20px;
+ font-size:16px;font-weight:400;line-height:1.4;
+}
+dialog.todo-inline-add-menu button.has-app-icon > .app-icon,
+dialog.editor-add-dialog button.has-app-icon > .app-icon {
+ box-sizing:border-box;flex:0 0 38px;width:38px;height:38px;padding:9px;
+ border-radius:50%;background:rgba(128,128,128,.10);stroke-width:2;color:inherit;
+}
+dialog.todo-inline-add-menu button:is(:hover,:focus-visible),
+dialog.editor-add-dialog button:is(:hover,:focus-visible) {background:rgba(128,128,128,.10)}
+.todo-item.completed .composer-top span {text-decoration:none;color:var(--muted)}
+
+.todo-composer .composer-actions .voice-mic {margin-left:auto}
+.todo-composer .voice-mic + .composer-send {margin-left:0}
+.todo-composer .voice-mic .app-icon {width:23px;height:23px;stroke-width:2}
+.todo-composer .voice-mic[aria-pressed=true] {background:#fff0ee;color:#bd362e;margin-left:0}
+.voice-mic[aria-pressed=true]::before {content:"";width:15px;height:15px;background:currentColor;border-radius:4px}
+.voice-status {padding:4px 9px;font-size:13px;color:var(--muted);line-height:1.5;word-break:keep-all}
+.voice-status:empty {display:none}
+.voice-undo {padding:5px;border:none;background:transparent;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.voice-wave {display:flex;gap:3px;height:22px;align-items:center;margin:0 auto;color:var(--text)}
+.voice-wave i {background:currentColor;width:3px;height:10px;border-radius:4px;animation:voice-pulse .68s ease-in-out infinite alternate}
+.voice-wave i:nth-child(even) {height:16px;animation-delay:-.24s}
+.voice-wave i:nth-child(3) {height:22px;animation-delay:-.46s}
+@keyframes voice-pulse {from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.voice-wave i{animation:none}}
