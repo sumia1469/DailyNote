@@ -46,9 +46,12 @@ async function verify() {
   await page.locator('#active-filter').waitFor();
   await page.locator('#loading-overlay').waitFor({ state: 'hidden' });
 
-  const open = page.getByRole('button', { name: '주간·월간 보고서' });
+  const trigger = page.locator('#menu-tools');
+  const open = page.getByRole('menuitem', { name: '주간·월간 보고서' });
+  assert.equal(await page.locator('.worklog-report-toolbar').count(),0);
   const dialog = page.getByRole('dialog', { name: '업무보고서' });
   const preview = dialog.getByLabel('미리보기 · 편집');
+  await trigger.click();
   await open.click();
   await dialog.getByLabel('주간 기준일').fill('2026-12-11');
   await page.waitForFunction(() => document.querySelector('#worklog-report-preview').value.includes('테스트 진행'));
@@ -68,10 +71,11 @@ async function verify() {
   assert.equal(await preview.inputValue(), '수정한 주간 보고서');
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
-  assert.equal(await open.evaluate(node => node === document.activeElement), true);
+  assert.equal(await trigger.evaluate(node => node === document.activeElement), true);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/worklogs', route => route.fulfill({ status: 500 }));
+  await trigger.click();
   await open.click();
   await dialog.getByText('업무일지를 불러오지 못했습니다.').waitFor();
   await page.unroute('**/api/worklogs');
@@ -97,6 +101,7 @@ async function verify() {
   await store.update('users', user.id, { permissions: { worklogRead: false } });
   await page.reload();
   await page.locator('#main-section').waitFor();
+  if(await trigger.isVisible()) await trigger.click();
   assert.equal(await open.isVisible(), false);
   assert.deepEqual(errors, []);
   console.log('Report browser checks passed at 1440×1000 and 390×844.');

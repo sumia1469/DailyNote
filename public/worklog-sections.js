@@ -89,7 +89,7 @@
    const cancel=document.createElement('button'),save=document.createElement('button');
    save.type='submit';
    form.append(input,error,actions);
-   TodoInline.composer(form,input,actions,save,cancel,'등록');
+   const voice=TodoInline.composer(form,input,actions,save,cancel,'등록');
    const plus=EditorAddMenu.attachFiles(actions,input);
    dialog.append(form);document.body.append(dialog);
    let busy=false;
@@ -98,6 +98,7 @@
     if(add.isConnected)add.focus({preventScroll:true});
    }
    function requestClose(){
+    voice?.cancel();
     if(!busy&&TodoInline.discard(input.value.trim()))close();
    }
    cancel.addEventListener('click',requestClose);
@@ -112,17 +113,19 @@
     }
    });
    form.addEventListener('submit',async event=>{
-    event.preventDefault();if(busy)return;
+    event.preventDefault();if(busy||form.dataset.dictating)return;
     const added=services.parse(input.value);
     if(!added.length){error.textContent='내용을 입력하세요.';input.focus();return;}
     busy=true;save.disabled=cancel.disabled=input.disabled=true;
+    const mic=form.querySelector('.voice-mic');
+    if(mic)mic.disabled=true;
     if(plus)plus.disabled=true;
     save.setAttribute('aria-busy','true');card.dataset.todoSaving='true';
     try{await persist([...model.todo,...added]);close();}
     catch(e){error.textContent=e.message||'등록하지 못했습니다.';}
     finally{
      busy=false;delete card.dataset.todoSaving;save.disabled=cancel.disabled=input.disabled=false;
-     save.removeAttribute('aria-busy');if(plus)plus.disabled=false;
+     save.removeAttribute('aria-busy');if(plus)plus.disabled=false;if(mic)mic.disabled=false;
     }
    });
    dialog.showModal();input.focus();

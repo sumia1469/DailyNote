@@ -415,3 +415,5 @@ Node.js 설치 없이 포함된 runtime/node.exe를 사용하는 Windows x64 압
 references.js의 addFileChoices와 updateFileChoices를 일지 편집 메뉴와 행 편집 메뉴에서 공유합니다. fileRead는 기존 파일 선택, fileRead와 fileUpload는 신규 등록을 허용합니다. FileTransfer.upload와 sendFileChunk가 /api/upload 전송을 마치면 파일 ID로 참조를 삽입하고 loadFiles로 목록을 갱신합니다. 별도 파일 복제나 일지 저장 시 재전송은 없습니다. node scripts/verify-file-references.cjs로 등록·수정·재시도·권한을 확인합니다.
 
 TodoInline.composer가 일일리스트의 등록·수정 버튼과 입력 높이를 관리합니다. TodoInline.discard는 변경된 입력을 버리기 전에 확인하고 positionMenu는 화면 안에서 ＋ 메뉴를 배치합니다.
+
+todo-dictation.js는 보안 컨텍스트에서 한국어 로컬 인식 가능 여부와 processLocally를 확인합니다. 언어 팩 자동 설치와 클라우드 대체 경로는 없습니다. 보고서 진입점은 backup.js의 worklogs 메뉴에만 있으며 worklogRead 권한을 확인합니다.

@@ -25,6 +25,7 @@
   }
   input.addEventListener('input',fit);
   requestAnimationFrame(fit);
+  return window.TodoDictation?.attach(editor,input,actions,save,cancel);
  }
  function discard(changed){
   return !changed||window.confirm('작성 중인 내용을 버릴까요?');
@@ -92,15 +93,16 @@
    const cancel=document.createElement('button');
    const message=document.createElement('p');message.className='todo-inline-message';message.setAttribute('role','status');message.setAttribute('aria-live','polite');
    editor.append(inputRow,drafts,message,actions,addMenu);
-   composer(editor,input,actions,save,cancel,'저장');
+   const voice=composer(editor,input,actions,save,cancel,'저장');
    text.hidden=true;row.append(editor);
    function requestClose(){
+    voice?.cancel();
     if(!saving&&discard(input.value!==(todo.task||'')||additions.some(a=>a.field.value.trim())))close();
    }
    let saving=false;
    function close(){hideMenu();editor.remove();row.classList.remove('is-inline-editing');text.hidden=false;delete card.dataset.todoEditing;delete card.dataset.todoSaving;controls.forEach(({element,disabled})=>element.disabled=disabled);if(text.isConnected)text.focus({preventScroll:true});}
    async function submit(){
-    if(saving)return;
+    if(saving||editor.dataset.dictating)return;
     const value=input.value.trim();
     if(!value){message.textContent=title+' 내용을 입력하세요.';input.focus();return;}
     if(additions.some(a=>!a.field.value.trim())){message.textContent='추가할 항목 내용을 입력하세요.';return;}

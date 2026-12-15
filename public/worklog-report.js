@@ -152,17 +152,17 @@
     close() {
       clear();
       if (dialog.open) dialog.close();
+    },
+    open() {
+      const today = dateKey();
+      type.value = 'week';
+      date.value = today;
+      month.value = today.slice(0, 7);
+      render();
+      dialog.showModal();
+      load();
     }
   };
-  find('open').addEventListener('click', () => {
-    const today = dateKey();
-    type.value = 'week';
-    date.value = today;
-    month.value = today.slice(0, 7);
-    render();
-    dialog.showModal();
-    load();
-  });
   find('close').addEventListener('click', root.WorklogReport.close);
   dialog.addEventListener('close', () => {
     if (!dialog.open) clear();

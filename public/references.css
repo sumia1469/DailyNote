@@ -158,3 +158,18 @@ dialog.editor-add-dialog button.has-app-icon > .app-icon {
 dialog.todo-inline-add-menu button:is(:hover,:focus-visible),
 dialog.editor-add-dialog button:is(:hover,:focus-visible) {background:rgba(128,128,128,.10)}
 .todo-item.completed .composer-top span {text-decoration:none;color:var(--muted)}
+
+.todo-composer .composer-actions .voice-mic {margin-left:auto}
+.todo-composer .voice-mic + .composer-send {margin-left:0}
+.todo-composer .voice-mic .app-icon {width:23px;height:23px;stroke-width:2}
+.todo-composer .voice-mic[aria-pressed=true] {background:#fff0ee;color:#bd362e;margin-left:0}
+.voice-mic[aria-pressed=true]::before {content:"";width:15px;height:15px;background:currentColor;border-radius:4px}
+.voice-status {padding:4px 9px;font-size:13px;color:var(--muted);line-height:1.5;word-break:keep-all}
+.voice-status:empty {display:none}
+.voice-undo {padding:5px;border:none;background:transparent;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.voice-wave {display:flex;gap:3px;height:22px;align-items:center;margin:0 auto;color:var(--text)}
+.voice-wave i {background:currentColor;width:3px;height:10px;border-radius:4px;animation:voice-pulse .68s ease-in-out infinite alternate}
+.voice-wave i:nth-child(even) {height:16px;animation-delay:-.24s}
+.voice-wave i:nth-child(3) {height:22px;animation-delay:-.46s}
+@keyframes voice-pulse {from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.voice-wave i{animation:none}}
