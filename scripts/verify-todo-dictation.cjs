@@ -36,6 +36,7 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
    await mic.click();
    await page.locator('.voice-status:visible').filter({hasText:'받아쓰기'}).waitFor();
    assert.equal(await page.evaluate(()=>window.speech),null);
+   assert.equal(await page.getByText('동의하고 한 번 사용').count(),0);
    await page.evaluate(()=>window.availability='available');
    await mic.click();
    await page.waitForFunction(()=>window.speech?.processLocally && options.processLocally && speech.lang==='ko-KR');
@@ -58,6 +59,38 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
  await page.locator('.todo-text-btn').nth(1).waitFor();
  assert.deepEqual(await page.locator('.todo-text-btn').allTextContents(),Array(2).fill('기존 웹스퀘어 OTP'));
  assert.deepEqual(errors,[]);
+ // Intercept all requests in this isolated page. No traffic goes to production.
+ const mock=await browser.newPage({viewport:{width:390,height:844}});
+ mock.setDefaultTimeout(3000);
+ await mock.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<main><textarea></textarea><footer><button></button></footer></main>'}));
+ await mock.goto('https://dailynote-rose.vercel.app/');
+ await mock.addScriptTag({path:path.join(__dirname,'../public/todo-dictation.js')});
+ await mock.evaluate(()=>{
+   window.AppIcons={make:()=>document.createElement('span')};
+   Object.defineProperty(window,'SpeechRecognition',{value:undefined});
+   Object.defineProperty(window,'webkitSpeechRecognition',{configurable:true,value:class {
+    start(){window.activeSpeech=this;this.onstart()}
+    abort(){}
+   }});
+   TodoDictation.attach(document.querySelector('main'),document.querySelector('textarea'),document.querySelector('footer'),document.querySelector('button'));
+ });
+ await mock.click('.voice-mic');
+ assert.equal(await mock.evaluate(()=>!!window.activeSpeech),false);
+ await mock.getByText('동의하고 한 번 사용').click();
+ assert.equal(await mock.evaluate(()=>activeSpeech.lang),'ko-KR');
+ await mock.evaluate(()=>{
+   activeSpeech.onresult({results:[{0:{transcript:'업무 확인'},isFinal:true}]});
+   activeSpeech.onend();
+   window.activeSpeech=null;
+ });
+ assert.equal(await mock.inputValue('textarea'),'업무 확인');
+ await mock.click('.voice-mic');
+ assert.equal(await mock.evaluate(()=>!!window.activeSpeech),false);
+ await mock.evaluate(()=>delete window.webkitSpeechRecognition);
+ await mock.click('.voice-mic');
+ assert.equal(await mock.getByText('동의하고 한 번 사용').count(),0);
+ assert.equal(await mock.inputValue('textarea'),'업무 확인');
+ await mock.close();
  console.log('Dictation checks passed');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
  await browser?.close();if(server)await new Promise(r=>server.close(r));

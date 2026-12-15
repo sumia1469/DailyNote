@@ -1136,8 +1136,7 @@ body[data-theme="dark"] .todo-inline-message { color:var(--danger); }
 .todo-inline-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-top:8px; }
 .todo-inline-tools button { min-width:0; min-height:44px; padding:8px; font-size:13px; }
 .todo-inline-tools button[aria-pressed="true"] { background:var(--primary); color:white; }
-.todo-inline-draft { display:grid; grid-template-columns:1fr auto; gap:6px; font-size:13px; margin-top:10px; }
-.todo-inline-draft textarea { grid-column:1; }
+.todo-inline-draft { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; font-size:13px; margin-top:10px; }
 /* Search navigation belongs to the fixed header, outside the list scroll flow. */
 .worklog-search-nav {
  position:fixed; top:var(--ui-header-height,76px); left:24px; right:24px;

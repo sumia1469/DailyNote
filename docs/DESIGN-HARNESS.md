@@ -385,3 +385,5 @@ UIShell.actionMenu가 메뉴 위치·키보드 이동·aria-expanded를 관리�
 일지 작성과 리스트의 항목 추가·수정에서 ＋ 메뉴에 파일 등록 후 참조와 기존 파일 참조를 제공합니다. @ 검색창에서도 파일 등록이 가능합니다. 업로드 중에는 중복 입력을 막고 실패 시 원문과 재시도 버튼을 유지합니다. 1440×1000 및 390×844 검증은 scripts/verify-file-references.cjs를 사용합니다.
 
 scripts/verify-todo-dictation.cjs는 모의 음성 인식기로 미지원, 권한 오류, 실시간 입력, 되돌리기와 저장을 검증합니다. scripts/verify-worklog-report.cjs는 상단 더보기 메뉴와 보고서 종료 후 초점 복귀를 확인합니다.
+
+수정 중인 행은 배경, 테두리, 안쪽 여백 없이 둥근 입력창만 표시합니다. verify-file-references.cjs에서 호버 상태의 외곽선, 추가 입력칸 전체 폭, 삭제 버튼 제거와 빈 칸 저장을 확인합니다. verify-todo-dictation.cjs는 운영 도메인 요청을 가로채 모의 인식기의 일회 동의와 미지원 환경을 검사합니다.

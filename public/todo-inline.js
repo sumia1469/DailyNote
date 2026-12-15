@@ -55,7 +55,19 @@
    const actions=document.createElement('div');actions.className='todo-inline-actions';
    const additions=[];
    const drafts=document.createElement('div');
-   function addDraft(kind){const wrap=document.createElement('label');wrap.className='todo-inline-draft';wrap.textContent=kind==='child'?'새 하위 항목':'새 같은 단계 항목';const field=document.createElement('textarea');field.rows=1;field.setAttribute('aria-label',wrap.textContent);const remove=document.createElement('button');remove.type='button';remove.textContent='삭제';remove.addEventListener('click',()=>{additions.splice(additions.findIndex(a=>a.field===field),1);wrap.remove();});wrap.append(field,remove);drafts.append(wrap);additions.push({kind,field});field.focus();}
+   function addDraft(kind){
+    const wrap=document.createElement('label');
+    wrap.className='todo-inline-draft';
+    wrap.textContent=kind==='child'?'새 하위 항목':'새 같은 단계 항목';
+    const field=document.createElement('textarea');
+    field.rows=1;
+    field.placeholder='비워 두면 저장되지 않습니다';
+    field.setAttribute('aria-label',wrap.textContent);
+    wrap.append(field);
+    drafts.append(wrap);
+    additions.push({kind,field});
+    field.focus();
+   }
    const inputRow=document.createElement('div');inputRow.className='todo-inline-input-row';
    const plus=document.createElement('button');plus.type='button';plus.className='todo-add-trigger';plus.textContent='＋';plus.setAttribute('aria-label','같은 단계 또는 하위 항목 추가');plus.setAttribute('aria-haspopup','dialog');plus.setAttribute('aria-expanded','false');
    const addMenu=document.createElement('dialog');addMenu.dataset.uiBound='true';addMenu.className='todo-inline-add-menu';addMenu.id='todo-add-menu-'+(++menuId);addMenu.setAttribute('role','menu');addMenu.hidden=true;plus.setAttribute('aria-controls',addMenu.id);
@@ -105,10 +117,10 @@
     if(saving||editor.dataset.dictating)return;
     const value=input.value.trim();
     if(!value){message.textContent=title+' 내용을 입력하세요.';input.focus();return;}
-    if(additions.some(a=>!a.field.value.trim())){message.textContent='추가할 항목 내용을 입력하세요.';return;}
-    if(value===(todo.task||'')&&!additions.length){close();return;}
+    const entries=additions.map(({kind,field})=>({kind,task:field.value.trim()})).filter(entry=>entry.task);
+    if(value===(todo.task||'')&&!entries.length){close();return;}
     saving=true;card.dataset.todoSaving='true';editor.querySelectorAll('button,textarea').forEach(el=>{el.dataset.wasDisabled=String(el.disabled);el.disabled=true;});save.setAttribute('aria-busy','true');message.textContent='';
-    try{await onSave(value,{additions:additions.map(a=>({kind:a.kind,task:a.field.value.trim()}))});close();}
+    try{await onSave(value,{additions:entries});close();}
     catch(error){message.textContent=error.message||'저장하지 못했습니다. 다시 시도해 주세요.';editor.querySelectorAll('button,textarea').forEach(el=>el.disabled=el.dataset.wasDisabled==='true');save.removeAttribute('aria-busy');delete card.dataset.todoSaving;input.focus();}
     finally{saving=false;}
    }

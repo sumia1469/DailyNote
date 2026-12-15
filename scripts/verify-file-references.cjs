@@ -55,6 +55,14 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
    assert.equal(await checkbox.isVisible(),false);
    const field=page.locator('.todo-inline-input-row textarea');
    await field.waitFor();
+   const editing=page.locator('.todo-item.is-inline-editing');
+   await editing.hover();
+   assert.ok(await editing.evaluate(row=>{
+     const style=getComputedStyle(row);
+     return style.padding==='0px' && style.borderTopWidth==='0px' &&
+       style.backgroundColor==='rgba(0, 0, 0, 0)' &&
+       row.clientWidth===row.querySelector('.todo-composer').offsetWidth;
+   }));
    const width=(await field.boundingBox()).width;
    await checkbox.evaluate(el=>el.style.setProperty('display','block','important'));
    const withCheck=(await field.boundingBox()).width;
@@ -87,8 +95,15 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
    assert.equal(positions.length,4);
    assert.equal(new Set(positions.map(pair=>pair.join(','))).size,1);
    console.log('menu',positions);
-   await page.keyboard.press('Escape');
-   await page.locator('.composer-close').click();
+   await page.getByRole('menuitem',{name:'같은 단계 추가'}).click();
+   await page.click('.todo-add-trigger');
+   await page.getByRole('menuitem',{name:'하위 항목 추가'}).click();
+   const drafts=page.locator('.todo-inline-draft');
+   assert.equal(await drafts.count(),2);
+   assert.equal(await drafts.locator('button').count(),0);
+   assert.ok(await drafts.evaluateAll(rows=>rows.every(row=>Math.abs(row.clientWidth-row.querySelector('textarea').offsetWidth)<2)));
+   await drafts.first().locator('textarea').fill('   ');
+   await page.click('.composer-send');
    await menu.waitFor();
    await number.waitFor();
    await checkbox.waitFor();
