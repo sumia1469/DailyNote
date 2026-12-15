@@ -9,6 +9,8 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
  server=http.createServer(handler);await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
  browser=await chromium.launch({headless:true,...(process.env.BROWSER_EXECUTABLE_PATH?{executablePath:process.env.BROWSER_EXECUTABLE_PATH}:{})});const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(base);await page.locator('#username').fill('참조검토');await page.locator('#password').fill(password);await page.locator('.login-btn').click();await page.locator('#main-section').waitFor({state:'visible'});
  async function trigger(id,char){const field=page.locator(id);await field.focus();await field.press('End');await field.pressSequentially(char);await page.locator('#reference-dialog').waitFor({state:'visible'});}
+ const out=process.env.UI_CAPTURE_DIR||tmp;
+ fs.mkdirSync(out,{recursive:true});
  page.setDefaultTimeout(5000);
  page.on('pageerror',error=>console.error(error));
  async function upload(selector,name){
@@ -62,7 +64,15 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
    await number.evaluate(el=>el.style.removeProperty('display'));
    console.log(viewport.width,oldWidth,numberedWidth,width);
    assert.ok(width-oldWidth>=44);
+   const plus=await page.locator('.todo-add-trigger').boundingBox();
+   const arrow=await page.locator('.composer-send').boundingBox();
+   const close=await page.locator('.composer-close').boundingBox();
+   const box=await field.boundingBox();
+   assert.ok(plus.y>=box.y+box.height-1&&plus.x<arrow.x&&close.y<box.y);
+   assert.ok(Math.abs(arrow.x-close.x)<1&&arrow.width===arrow.height);
+   await page.screenshot({path:path.join(out,'composer-'+viewport.width+'.png')});
    await page.click('.todo-add-trigger');
+   await page.screenshot({path:path.join(out,'add-'+viewport.width+'.png')});
    const positions=await page.locator('.todo-inline-add-menu button:visible').evaluateAll(items=>items.map(item=>{
      const range=document.createRange();
      range.selectNodeContents(item.lastChild);
@@ -72,7 +82,7 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
    assert.equal(new Set(positions.map(pair=>pair.join(','))).size,1);
    console.log('menu',positions);
    await page.keyboard.press('Escape');
-   await page.locator('.todo-inline-actions button:has-text("취소")').click();
+   await page.locator('.composer-close').click();
    await menu.waitFor();
    await number.waitFor();
    assert.equal(await number.innerText(),initialNumber);
@@ -80,12 +90,21 @@ const ds=require('../src/datastore'),{makeUserRecord}=require('../src/auth'),han
  await row.press('F2');
  await page.click('.todo-add-trigger');
  await upload('.todo-inline-add-menu [data-icon="upload"]','수정.txt');
- await page.click('.todo-inline-actions button:has-text("저장")');
+ const changed=await page.inputValue('.todo-inline-input-row textarea');
+ page.once('dialog',dialog=>dialog.dismiss());
+ await page.click('.composer-close');
+ assert.equal(await page.inputValue('.todo-inline-input-row textarea'),changed);
+ await page.click('.composer-send');
  await row.locator('a').filter({hasText:'수정.txt'}).waitFor();
  await menu.waitFor();
  await number.waitFor();
  assert.equal(await number.innerText(),initialNumber);
  await card.locator('[data-worklog-field="todo"] .worklog-field-add').click();
+ await page.locator('.section-entry-dialog textarea').fill('신규 업무 ');
+ await page.screenshot({path:path.join(out,'quick-entry.png')});
+ page.once('dialog',d=>d.dismiss());
+ await page.keyboard.press('Escape');
+ assert.equal(await page.inputValue('.section-entry-dialog textarea'),'신규 업무 ');
  await page.click('.section-entry-dialog .todo-add-trigger');
  await page.click('#editor-add-dialog [data-reference][data-icon="files"]');
  await page.getByRole('option',{name:/신규.txt/}).click();
